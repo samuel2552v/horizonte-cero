@@ -1,0 +1,9 @@
+{
+  "name": "horizonte-cero",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Shooter 3D por oleadas para el navegador, con cooperativo de 2 a 4 jugadores",
+  "main": "servidor.js",
+  "scripts": { "start": "node servidor.js --red" },
+  "engines": { "node": ">=20" }
+}

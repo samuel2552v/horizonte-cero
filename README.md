@@ -12,6 +12,7 @@ Shooter 3D por oleadas para el navegador, sobre una plataforma que cae hacia un 
 - 9 tipos de enemigos y 3 jefes de tres fases
 - 6 armas con disparo alterno
 - 36 mejoras y 7 sinergias para armar cada partida
+- Cooperativo en línea de 2 a 4 jugadores, con salas por código
 - Código de reto: con el mismo código y dificultad salen las mismas oleadas
 - Tabla de récords guardada en el navegador
 
@@ -20,6 +21,14 @@ Shooter 3D por oleadas para el navegador, sobre una plataforma que cae hacia un 
 | ![Combate contra varios enemigos](capturas/pelea.jpg) | ![Cartas para elegir una mejora](capturas/mejoras.jpg) |
 
 ![El Coloso, primer jefe](capturas/coloso.jpg)
+
+## Cooperativo
+
+![Un compañero en la arena](capturas/cooperativo.jpg)
+
+Uno crea la sala con **Con amigos** y pasa el código de 4 letras o el enlace. Entre más jugadores, más enemigos y jefes más resistentes. Si alguien cae, revive cuando un compañero se queda tres segundos a su lado; la partida termina si caen todos. Cada quien elige sus propias mejoras.
+
+La partida corre en el computador de quien crea la sala, y `servidor.js` solo pasa los mensajes. Cada jugador calcula su movimiento, sus disparos y el daño que recibe, así que el control responde al instante aunque haya retraso. Por eso mismo es para jugar entre amigos: no tiene protección contra trampas.
 
 ## Controles
 
@@ -51,12 +60,26 @@ Shooter 3D por oleadas para el navegador, sobre una plataforma que cae hacia un 
 | `js/player.js` | Movimiento, armas y habilidades |
 | `js/foes.js`, `js/bosses.js` | Enemigos y jefes |
 | `js/data.js` | Armas, enemigos y mejoras |
+| `js/net.js` | Cooperativo: salas y sincronización |
+| `servidor.js` | Entrega el juego y conecta las salas, sin librerías |
 | `js/ui.js`, `js/game.js` | Menús, oleadas y ciclo principal |
 | `pruebas/` | Robot que juega solo para buscar errores, y script para juntar todo en un archivo |
 
 ## Cómo ejecutarlo
 
-Descarga el proyecto y abre `index.html`. No hay que instalar nada.
+Para jugar solo, descarga el proyecto y abre `index.html`. No hay que instalar nada.
+
+Para el cooperativo hace falta [Node.js](https://nodejs.org) 20 o superior:
+
+```
+node servidor.js
+```
+
+Abre http://localhost:8080. Con `node servidor.js --red` también pueden entrar otros equipos de la misma red.
+
+Para ponerlo en internet, `render.yaml` ya trae la configuración de Render (New, Blueprint, elegir este repositorio).
+
+Pruebas del servidor: `node pruebas/servidor.mjs`
 
 Para generar la versión de un solo archivo en `publicar/`:
 
@@ -70,4 +93,4 @@ Proyecto de [samuel2552v](https://github.com/samuel2552v), desarrollado con Clau
 
 ## In English
 
-Wave-based 3D shooter for the browser, written in plain JavaScript and WebGL2 with no engine, libraries or asset files. It features a custom renderer, a ray-traced black hole, synthesized adaptive music, nine enemy types, three bosses and 36 upgrades. Built with Claude Code. [Play it here](https://horizonte-cero.netlify.app/).
+Wave-based 3D shooter for the browser, written in plain JavaScript and WebGL2 with no engine, libraries or asset files. It features a custom renderer, a ray-traced black hole, synthesized adaptive music, nine enemy types, three bosses, 36 upgrades and online co-op for 2 to 4 players. Built with Claude Code. [Play it here](https://horizonte-cero.netlify.app/).
