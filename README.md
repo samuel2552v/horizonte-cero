@@ -26,6 +26,8 @@ Shooter 3D por oleadas para el navegador, sobre una plataforma que cae hacia un 
 
 ![Un compañero en la arena](capturas/cooperativo.jpg)
 
+**Jugar en línea:** https://horizonte-cero.onrender.com (si nadie ha entrado en un rato, la primera carga puede tardar cerca de un minuto)
+
 Uno crea la sala con **Con amigos** y pasa el código de 4 letras o el enlace. Entre más jugadores, más enemigos y jefes más resistentes. Si alguien cae, revive cuando un compañero se queda tres segundos a su lado; la partida termina si caen todos. Cada quien elige sus propias mejoras.
 
 La partida corre en el computador de quien crea la sala, y `servidor.js` solo pasa los mensajes. Cada jugador calcula su movimiento, sus disparos y el daño que recibe, así que el control responde al instante aunque haya retraso. Por eso mismo es para jugar entre amigos: no tiene protección contra trampas.
