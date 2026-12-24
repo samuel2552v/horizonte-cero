@@ -7,7 +7,7 @@ def meter(m):
     assert '</script' not in js.lower(), m.group(1)
     return '<script>\n' + js + '\n</script>'
 html, n = re.subn(r'<script src="(js/[^"]+)"></script>', meter, html)
-assert n == 12 and 'src="js/' not in html, n
+assert n == 13 and 'src="js/' not in html, n
 sal = base / 'publicar'; sal.mkdir(exist_ok=True)
 (sal / 'index.html').write_text(html, encoding='utf8', newline='\n')
 print('ok', n, 'archivos juntos,', (sal / 'index.html').stat().st_size, 'bytes')
