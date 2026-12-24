@@ -2,7 +2,7 @@
 /* Cooperativo: salas, sincronización y compañeros.
    Quien crea la sala simula enemigos y oleadas. Cada quien simula su propio jugador, sus disparos y el daño que recibe,
    así que moverse, apuntar y esquivar responden al instante aunque haya retraso. */
-const SERVIDOR = ''; /* dirección del servidor si el juego se abre desde otro sitio, ej. 'wss://mi-juego.onrender.com' */
+const CASA = 'https://horizonte-cero.onrender.com', AFUERA = location.protocol === 'file:' || /\.netlify\.app$/.test(location.hostname); /* fuera de servidor.js, las salas se conectan a CASA */
 const NET_V = 1, COLJ = [COL.amb, COL.cy, COL.grn, COL.mag], CSSJ = ['#ffa63d', '#5cc8ff', '#54f08a', '#ff5c9a'];
 const Net = (() => {
   const N = { on: false, host: false, guest: false, me: 0, code: '', names: [], peers: new Map(), n: 1, loot: 1, live: false, rdy: new Set(), kd: {}, pkT: 0 };
@@ -10,13 +10,14 @@ const Net = (() => {
   const f = v => { v = +v; return v > -1e7 && v < 1e7 ? v : 0; }, r2 = v => Math.round(v * 100) / 100, r1 = v => Math.round(v * 10) / 10, COLS = Object.values(COL), ci = c => { const i = COLS.indexOf(c); return i < 0 ? c.map(r2) : i; }, cd = i => Array.isArray(i) ? [f(i[0]), f(i[1]), f(i[2])] : COLS[i] || COL.red;
 
   /* ---------- conexión ---------- */
-  N.url = () => SERVIDOR ? SERVIDOR.replace(/\/$/, '') + '/sala' : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/sala';
-  N.probar = async () => { if (SERVIDOR) return true; if (!location.protocol.startsWith('http')) return false; try { const r = await fetch('/salud', { cache: 'no-store' }); return r.ok && (await r.json()).juego === 'horizonte-cero'; } catch (e) { return false; } };
-  N.abrir = (o, aviso) => {
-    N.salir(); let w; try { w = ws = new WebSocket(N.url()); } catch (e) { return aviso('No se pudo abrir la conexión.'); } let abrio = false; aviso('Conectando…', true); clearTimeout(espera); espera = setTimeout(() => { if (ws === w && !abrio) aviso('El servidor está despertando. Puede tardar un minuto…', true); }, 3500);
+  N.enlace = () => (location.protocol === 'file:' ? CASA + '/' : location.origin + location.pathname) + '#' + N.code;
+  N.url = () => AFUERA ? CASA.replace('http', 'ws') + '/sala' : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/sala';
+  N.probar = async () => { if (AFUERA) { fetch(CASA + '/salud', { mode: 'no-cors', cache: 'no-store' }).catch(() => {}); return true; } /* de una vez lo despierta */ try { const r = await fetch('/salud', { cache: 'no-store' }); return r.ok && (await r.json()).juego === 'horizonte-cero'; } catch (e) { return false; } };
+  N.abrir = (o, aviso, t0 = Date.now()) => {
+    N.salir(); let w; try { w = ws = new WebSocket(N.url()); } catch (e) { return aviso('No se pudo abrir la conexión.'); } let abrio = false; aviso('Conectando…', true); clearTimeout(espera); espera = setTimeout(() => { if (ws === w && !abrio) aviso('El servidor está despertando. Puede tardar un minuto…', true); }, t0 < Date.now() - 1000 ? 0 : 3500);
     w.onopen = () => { abrio = true; clearTimeout(espera); w.send(JSON.stringify({ ...o, n: CFG.name || 'Piloto', v: NET_V })); };
     w.onmessage = e => { if (ws === w) try { recibe(e.data, aviso); } catch (x) { console.error(x); } };
-    w.onclose = () => { clearTimeout(espera); if (ws !== w) return; ws = null; if (!abrio) aviso('No se pudo conectar con el servidor. Prueba de nuevo.'); else if (N.on) perdida('Se cortó la conexión.'); };
+    w.onclose = () => { clearTimeout(espera); if (ws !== w) return; if (!abrio && AFUERA && Date.now() - t0 < 80000) { aviso('El servidor está despertando. Puede tardar un minuto…', true); espera = setTimeout(() => { if (ws === w) N.abrir(o, aviso, t0); }, 2500); return; } ws = null; if (!abrio) aviso('No se pudo conectar con el servidor. Prueba de nuevo.'); else if (N.on) perdida('Se cortó la conexión.'); };
   };
   N.salir = () => { const w = ws; ws = null; clearTimeout(espera); if (w) w.close(); apagar(); };
   function apagar() { N.on = N.host = N.guest = N.live = false; N.me = 0; P.id = 0; N.n = 1; N.loot = 1; N.code = ''; N.names = []; N.peers.clear(); ev = []; fx = []; hits.clear(); byId.clear(); if (clk) { clk.terminate(); clk = null; } }
