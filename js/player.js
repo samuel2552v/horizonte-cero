@@ -5,7 +5,7 @@ const P = {
   maxAmmo(i) { const w = WEAPONS[i]; return w.max >= 1e9 ? Infinity : Math.round(w.max * (1 + .35 * (this.ups.ammo || 0))); }
 };
 function resetPlayer() {
-  Object.assign(P, { x: 0, y: 0, z: 11, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, ups: {}, syn: {}, w: 1, next: 1, prev: 0, own: [true, true, false, false, false, false], ammo: WEAPONS.map(w => w.start ?? Infinity), cd: 0, altCd: 0, charge: 0, sw: 0, ground: true, air: 0, jumps: 0, dashC: 2, dashT: 0, dashR: 0, inv: 0, hurtT: 0, healT: 0, ult: 0, over: 0, sing: 0, timeCd: 0, slowT: 0, revUsed: false, recoil: 0, rot: 0, bob: 0, bobA: 0, tilt: 0, landB: 0, swx: 0, swy: 0, zoom: 0, stormT: 4, regenT: 0, fall: 0, spin: 0, jb: 0, coy: 0, god: false, bl: 0 }); recalc(); P.hp = P.st.maxhp; P.drones = [];
+  Object.assign(P, { x: 0, y: 0, z: 11, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, ups: {}, syn: {}, w: 1, next: 1, prev: 0, own: [true, true, false, false, false, false], ammo: WEAPONS.map(w => w.start ?? Infinity), cd: 0, altCd: 0, charge: 0, sw: 0, ground: true, air: 0, jumps: 0, dashC: 2, dashT: 0, dashR: 0, inv: 0, hurtT: 0, healT: 0, ult: 0, over: 0, sing: 0, timeCd: 0, slowT: 0, revUsed: false, recoil: 0, rot: 0, bob: 0, bobA: 0, tilt: 0, landB: 0, swx: 0, swy: 0, zoom: 0, stormT: 4, regenT: 0, fall: 0, spin: 0, jb: 0, coy: 0, god: false, bl: 0 }); recalc(); P.hp = P.st.maxhp; P.drones = []; P.down = false; P.rv = 0; P.id = Net.me;
 }
 function recalc() {
   const u = id => P.ups[id] || 0, s = P.st, h0 = s.maxhp;
@@ -24,7 +24,7 @@ function spend(n) { if (P.over > 0) return true; if (P.ammo[P.w] < n) return fal
 const flashM = (c, k = 7) => { const m = muzzle(); FX.light(m[0], m[1], m[2], 9, c, k, .06); P.mz = .05; P.mzc = c; };
 function fire(alt) {
   const w = WEAPONS[P.w], m = muzzle(), o = [P.x, eyeY(), P.z], rate = P.st.rate * (P.over > 0 ? 1.25 : 1); S.shots++;
-  const ray = (dmg, sp, opt, bw = .035, life = .07, k = 1.5) => { const d = spreadDir(sp), h = hitscan(...o, ...d, dmg, { col: w.col, ...opt }); if (h.hit) S.hits++; FX.beam(m, [h.x, h.y, h.z], bw, life, w.col, k); return h; };
+  const ray = (dmg, sp, opt, bw = .035, life = .07, k = 1.5) => { const d = spreadDir(sp), h = hitscan(...o, ...d, dmg, { col: w.col, ...opt }); if (h.hit) S.hits++; if (Net.on && (!w.pel || Math.random() < .3)) Net.beam(P.w, h); FX.beam(m, [h.x, h.y, h.z], bw, life, w.col, k); return h; };
   const go = () => {
     switch (w.id) {
       case 'aguja': ray(w.dmg, w.spread, { knock: 2 }); break;
@@ -48,13 +48,14 @@ function fire(alt) {
 function aimVel(m, sp, up = 0) { const d = look(), w = World.ray(P.x, eyeY(), P.z, ...d, 60), t = Math.max(4, w.t), x = P.x + d[0] * t - m[0], y = eyeY() + d[1] * t - m[1], z = P.z + d[2] * t - m[2], l = hypot3(x, y, z); return { vx: x / l * sp, vy: y / l * sp + up, vz: z / l * sp }; }
 function arc(m) {
   const d = look(), o = [P.x, eyeY(), P.z]; let b = null, bs = .86; for (const e of E) { if (!alive(e)) continue; for (const s of e.hs) { const x = s[0] - o[0], y = s[1] - o[1], z = s[2] - o[2], l = hypot3(x, y, z); if (l - s[3] > 18) continue; const c = (x * d[0] + y * d[1] + z * d[2]) / (l || 1) + s[3] / (l + 1) * .3; if (c > bs && World.los(...o, s[0], s[1], s[2])) { bs = c; b = [e, s]; } } }
-  if (!b) { const h = World.ray(...o, ...d, 13), e = [o[0] + d[0] * h.t + rnd(-.8, .8), o[1] + d[1] * h.t + rnd(-.8, .8), o[2] + d[2] * h.t + rnd(-.8, .8)]; FX.bolt(m, e, COL.ice, .04, .07, .5); return; }
-  S.hits++; const [e, s] = b, c = [s[0], s[1], s[2]]; FX.bolt(m, c, COL.ice, .075, .09, .45); hurt(e, WEAPONS[4].dmg, { x: c[0], y: c[1], z: c[2], dx: d[0], dy: d[1], dz: d[2], src: 'gun', pc: .4, weak: s[4], part: s[5] }); if (Math.random() < .45) chain(e, 8, 3); FX.light(...c, 7, COL.ice, 5, .09);
+  if (!b) { const h = World.ray(...o, ...d, 13), e = [o[0] + d[0] * h.t + rnd(-.8, .8), o[1] + d[1] * h.t + rnd(-.8, .8), o[2] + d[2] * h.t + rnd(-.8, .8)]; FX.bolt(m, e, COL.ice, .04, .07, .5); if (Math.random() < .5) Net.beam(4, { x: e[0], y: e[1], z: e[2] }); return; }
+  S.hits++; const [e, s] = b, c = [s[0], s[1], s[2]]; FX.bolt(m, c, COL.ice, .075, .09, .45); if (Math.random() < .5) Net.beam(4, { x: c[0], y: c[1], z: c[2] }); hurt(e, WEAPONS[4].dmg, { x: c[0], y: c[1], z: c[2], dx: d[0], dy: d[1], dz: d[2], src: 'gun', pc: .4, weak: s[4], part: s[5] }); if (Math.random() < .45) chain(e, 8, 3); FX.light(...c, 7, COL.ice, 5, .09);
 }
 function autoSwitch() { for (const i of [1, 4, 2, 0]) if (P.own[i] && (P.ammo[i] > 5)) return setGun(i); setGun(0); }
 function setGun(i) { if (i === P.w || !P.own[i] || i === P.next && P.sw > 0) return; P.prev = P.w; P.next = i; P.sw = .26; P.charge = 0; Snd.play('ui'); }
 
 function updPlayer(dt) {
+  if (P.down) { Input.k = {}; Input.hit = {}; Input.b = [false, false, false]; Input.bHit = [false, false, false]; Input.wheel = 0; Net.caido(dt); }
   const I = Input, st = P.st, k = I.k; if (I.free && !I.locked && I.px !== undefined) { if (I.px < .06) I.mx -= 900 * dt; else if (I.px > .94) I.mx += 900 * dt; } const sens = .0021 * P.sens * (1 - P.zoom * .72); const mx = I.mx * sens, my = I.my * sens; P.yaw -= mx; P.pitch = clamp(P.pitch - my, -1.54, 1.54); P.swx = damp(P.swx, clamp(mx * 1.4, -.12, .12), 12, dt); P.swy = damp(P.swy, clamp(my * 1.4, -.12, .12), 12, dt);
   for (const c of ['inv', 'cd', 'altCd', 'sing', 'timeCd', 'slowT', 'hurtT', 'healT', 'jb', 'coy', 'mz', 'pump']) P[c] = Math.max(0, (P[c] || 0) - dt * (c === 'hurtT' ? 1.7 : 1));
   /* movimiento */
@@ -79,13 +80,14 @@ function updPlayer(dt) {
   }
   for (const p of World.pads) { p.cd -= dt; if (World.t >= 9 && p.cd <= 0 && P.y < .7 && Math.hypot(P.x - p.x, P.z - p.z) < 1.35) { p.cd = .5; P.vy = p.p; P.vx = p.dx; P.vz = p.dz; P.ground = false; P.air = 0; P.coy = 0; P.y += .1; Snd.play('pad'); FX.ring(p.x, .3, p.z, .8, 9, .4, COL.cy, 2.5); R.pulse(p.x, p.z, .8, 16); } }
   /* balanceo de cámara y arma */
-  const sp = Math.hypot(P.vx, P.vz); P.bobA = damp(P.bobA, P.ground ? Math.min(1, sp / 9) : 0, 9, dt); P.bob += dt * (6 + sp * .75); P.tilt = damp(P.tilt, -s * .022, 9, dt); P.landB = damp(P.landB, 0, 10, dt); P.recoil = damp(P.recoil, 0, 13, dt); P.rot = damp(P.rot, 0, 10, dt);
+  const sp = Math.hypot(P.vx, P.vz); P.bobA = damp(P.bobA, P.ground ? Math.min(1, sp / 9) : 0, 9, dt); P.bob += dt * (6 + sp * .75); P.tilt = damp(P.tilt, P.down ? .3 : -s * .022, 9, dt); P.landB = damp(P.landB, P.down ? -1.1 : 0, P.down ? 5 : 10, dt); P.recoil = damp(P.recoil, 0, 13, dt); P.rot = damp(P.rot, 0, 10, dt);
+  if (P.down) return;
   /* armas */
   if (P.sw > 0) { P.sw -= dt; if (P.sw < .13 && P.w !== P.next) P.w = P.next; } for (let i = 0; i < 6; i++) if (I.hit['Digit' + (i + 1)]) setGun(i);
   if (I.wheel) { let i = P.next; for (let n = 0; n < 6; n++) { i = (i + Math.sign(I.wheel) + 6) % 6; if (P.own[i]) break; } setGun(i); } if (I.hit.KeyR) setGun(P.prev);
   const w = WEAPONS[P.w], can = P.sw <= .05; P.zoom = damp(P.zoom, w.id === 'lanza' && I.b[2] ? 1 : 0, 14, dt); P.spin += dt * (I.b[0] ? 22 : 3); if (I.bHit[0]) P.bl = .12; P.bl -= dt;
   if (can && P.cd <= 0 && (w.auto ? I.b[0] : P.bl > 0)) { P.bl = 0; fire(false); }
-  if (w.id === 'aguja') { if (I.b[2] && can) { P.charge = Math.min(1, P.charge + dt * 1.5 * st.rate); if (P.charge < 1) P.recoil = P.charge * .2; } else { if (P.charge > .35) { const c = P.charge, m = muzzle(), d = look(), h = hitscan(P.x, eyeY(), P.z, ...d, 40 + 130 * c * c, { all: 1, col: COL.cy, knock: 8, fat: .12 }); FX.beam(m, [h.x, h.y, h.z], .05 + .1 * c, .3, COL.cy, 2.6); Snd.play('carga', null, .6 + c * .4); kickGun(1 + 1.6 * c); flashM(COL.cy, 12); P.cd = .2; if (c >= 1) explode(h.x, h.y, h.z, 2.6 * st.splash, 45, 0, COL.cy, { self: false }); } P.charge = 0; } }
+  if (w.id === 'aguja') { if (I.b[2] && can) { P.charge = Math.min(1, P.charge + dt * 1.5 * st.rate); if (P.charge < 1) P.recoil = P.charge * .2; } else { if (P.charge > .35) { const c = P.charge, m = muzzle(), d = look(), h = hitscan(P.x, eyeY(), P.z, ...d, 40 + 130 * c * c, { all: 1, col: COL.cy, knock: 8, fat: .12 }); Net.beam(0, h, true); FX.beam(m, [h.x, h.y, h.z], .05 + .1 * c, .3, COL.cy, 2.6); Snd.play('carga', null, .6 + c * .4); kickGun(1 + 1.6 * c); flashM(COL.cy, 12); P.cd = .2; if (c >= 1) explode(h.x, h.y, h.z, 2.6 * st.splash, 45, 0, COL.cy, { self: false }); } P.charge = 0; } }
   else if (I.b[2] && can && P.altCd <= 0 && P.cd <= 0 && w.id !== 'lanza') fire(true);
   if (I.hit.KeyE && P.sing <= 0) { P.sing = st.singCd; const m = muzzle(); shoot({ x: m[0], y: m[1], z: m[2], ...aimVel(m, 26, 2.5), grav: 12, team: 0, sing: 1, r: .25, dmg: 10, splash: 1, col: COL.vio, trail: 1, life: 1.6 }); Snd.play('dash', null, .6); P.recoil = 1; }
   if (I.hit.KeyQ && P.ult >= 1 && P.over <= 0) { P.over = P.overM = 7 + 2 * (P.ups.ult || 0); P.ult = 0; Snd.play('over'); R.post.flash = .5; FX.shake(.5); R.pulse(P.x, P.z, 2, 26); FX.ring(P.x, P.y + 1, P.z, 1, 45, .5, COL.cy, 3); for (let i = Shots.length - 1; i >= 0; i--) if (Shots[i].team) Shots.splice(i, 1); UI.msg('SOBRECARGA', '', 'syn', 1.1); }
@@ -97,10 +99,13 @@ function updPlayer(dt) {
   const nd = P.ups.drone || 0; while (P.drones.length < nd) P.drones.push({ x: P.x, y: P.y + 3, z: P.z, cd: 1, yaw: 0 }); P.drones.forEach((d, i) => { const a = P.yaw + (i - (nd - 1) / 2) * 1.1 + Math.PI * .15, tx = P.x + Math.sin(a) * 1.7, tz = P.z + Math.cos(a) * 1.7; d.x = damp(d.x, tx, 5, dt); d.z = damp(d.z, tz, 5, dt); d.y = damp(d.y, P.y + 2.5 + Math.sin(S.t * 2 + i) * .15, 5, dt); d.cd -= dt; const t = near(d.x, d.y, d.z, 26); if (t) { const c = aimAt(t); d.yaw = turnTo(d.yaw, yawTo(c[0] - d.x, c[2] - d.z), 9 * dt); if (d.cd <= 0 && World.los(d.x, d.y, d.z, ...c)) { d.cd = P.syn.dronerate ? .16 : .34; FX.beam([d.x, d.y, d.z], c, .035, .08, COL.grn, 1.8); hurt(t, 13, { x: c[0], y: c[1], z: c[2], src: 'drone' }); Snd.play('hit', d, .5, .06); } } });
   if (st.storm) { P.stormT -= dt; if (P.stormT <= 0) { P.stormT = 4; const L = E.filter(alive).sort(() => Math.random() - .5).slice(0, 5); for (const e of L) { const c = aimAt(e); FX.bolt([c[0] + rnd(-3, 3), 24, c[2] + rnd(-3, 3)], c, COL.ice, .16, .3, 1.3); hurt(e, 80, { src: 'storm' }); FX.light(...c, 12, COL.ice, 12, .2); } if (L.length) Snd.play('zap', null, .9); } }
 }
-const blade = (i, n) => { const a = S.t * 3.4 + i / n * TAU; return [P.x + Math.cos(a) * 2.5, P.y + 1 + Math.sin(a * 2) * .25, P.z + Math.sin(a) * 2.5]; };
-function drawAllies(t) {
-  R.layer(0); const nb = 2 * (P.ups.blades || 0); for (let i = 0; i < nb; i++) { const b = blade(i, nb), a = t * 3.4 + i / nb * TAU, F = FR.make(null, ...b, 0, -a, 0); R.mat(2, .9); R.put(R.mesh.octa, F, 0, 0, 0, .3, .1, 1.5, [.3, .35, .4], 0); R.mat(3); R.put(R.mesh.octa, F, .08, 0, 0, .16, .05, 1.55, COL.cy, 2.5); R.seg(...b, b[0] + Math.sin(a) * 1.1, b[1], b[2] - Math.cos(a) * 1.1, .2, 0, .2, .7, 1, .7); }
-  for (const d of P.drones) { const F = FR.make(null, d.x, d.y, d.z, 0, d.yaw, 0); R.mat(2, .7); R.put(R.mesh.ball, F, 0, 0, 0, .34, .26, .4, [.25, .3, .28], 0); R.put(R.mesh.box, F, 0, .02, .05, .7, .05, .16, [.2, .24, .22], 0); R.mat(3); R.put(R.mesh.ball, F, 0, 0, -.17, .13, .13, .1, COL.grn, 3); }
+const blade = (i, n, q = P) => { const a = S.t * 3.4 + i / n * TAU; return [q.x + Math.cos(a) * 2.5, q.y + 1 + Math.sin(a * 2) * .25, q.z + Math.sin(a) * 2.5]; };
+function drawAllies(t) { drawBlades(P, 2 * (P.ups.blades || 0), t); for (const d of P.drones) drawDrone(d); }
+function drawBlades(q, nb, t) {
+  R.layer(0); for (let i = 0; i < nb; i++) { const b = blade(i, nb, q), a = t * 3.4 + i / nb * TAU, F = FR.make(null, ...b, 0, -a, 0); R.mat(2, .9); R.put(R.mesh.octa, F, 0, 0, 0, .3, .1, 1.5, [.3, .35, .4], 0); R.mat(3); R.put(R.mesh.octa, F, .08, 0, 0, .16, .05, 1.55, COL.cy, 2.5); R.seg(...b, b[0] + Math.sin(a) * 1.1, b[1], b[2] - Math.cos(a) * 1.1, .2, 0, .2, .7, 1, .7); }
+}
+function drawDrone(d) {
+  { const F = FR.make(null, d.x, d.y, d.z, 0, d.yaw, 0); R.mat(2, .7); R.put(R.mesh.ball, F, 0, 0, 0, .34, .26, .4, [.25, .3, .28], 0); R.put(R.mesh.box, F, 0, .02, .05, .7, .05, .16, [.2, .24, .22], 0); R.mat(3); R.put(R.mesh.ball, F, 0, 0, -.17, .13, .13, .1, COL.grn, 3); }
 }
 
 /* ---------- arma en pantalla ---------- */

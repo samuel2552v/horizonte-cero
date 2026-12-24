@@ -26,10 +26,10 @@ const World = (() => {
     W.block.fill(0); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + .5) * G - HALF, z = (j + .5) * G - HALF; if (Math.hypot(x, z) > ARENA - .4) { W.block[j * N + i] = 1; continue; } for (const b of W.blocks) if (!b.walk && b.y0 < 2 && Math.abs(x - b.x) < b.w / 2 + .75 && Math.abs(z - b.z) < b.d / 2 + .75) W.block[j * N + i] = 1; }
   };
   const Q = new Int16Array(N * N);
-  W.flow = (px, pz) => {
-    const D = W.dist; D.fill(9999); let { i, j } = block(px, pz);
+  W.flow = L => {
+    const D = W.dist; D.fill(9999); let h = 0, t = 0; for (const p of L) { let { i, j } = block(p.x, p.z);
     if (W.block[j * N + i]) { let best = 1e9, bi = i, bj = j; for (let b = -6; b <= 6; b++) for (let a = -6; a <= 6; a++) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= N || y >= N || W.block[y * N + x]) continue; const d = a * a + b * b; if (d < best) { best = d; bi = x; bj = y; } } i = bi; j = bj; }
-    let h = 0, t = 0; Q[t++] = j * N + i; D[j * N + i] = 0;
+    if (D[j * N + i]) { Q[t++] = j * N + i; D[j * N + i] = 0; } }
     while (h < t) { const c = Q[h++], x = c % N, y = c / N | 0, d = D[c] + 1; if (x > 0 && !W.block[c - 1] && D[c - 1] > d) { D[c - 1] = d; Q[t++] = c - 1; } if (x < N - 1 && !W.block[c + 1] && D[c + 1] > d) { D[c + 1] = d; Q[t++] = c + 1; } if (y > 0 && !W.block[c - N] && D[c - N] > d) { D[c - N] = d; Q[t++] = c - N; } if (y < N - 1 && !W.block[c + N] && D[c + N] > d) { D[c + N] = d; Q[t++] = c + N; } }
   };
   /* dirección para llegar al jugador esquivando obstáculos */
