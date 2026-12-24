@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Horizonte Cero</title>
+<style>
+:root{--amb:#ffa63d;--cy:#5cc8ff;--ink:#f4efe6;--dim:#a9a7ad;--red:#ff4a3d;--grn:#54f08a;--bg:rgba(9,9,14,.82);--ln:rgba(244,239,230,.16)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#07070b;color:var(--ink);font-family:Bahnschrift,"DIN Alternate","Segoe UI",system-ui,sans-serif;user-select:none}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}#o{pointer-events:none}
+button,input,select{font:inherit;color:inherit}
+.hide{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #000a;font-variant-numeric:tabular-nums}
+#hud>*{position:absolute}
+.cond{font-stretch:75%}
+#hp{left:28px;bottom:24px;width:270px}
+#hp .n{font-size:58px;line-height:.9;font-weight:600;font-stretch:75%}#hp .n small{font-size:20px;color:var(--dim);font-weight:400;margin-left:6px}
+.bar{height:9px;background:#0009;margin-top:8px;position:relative;overflow:hidden;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.bar i{position:absolute;inset:0;transform-origin:0 50%;background:var(--ink)}.bar i.g{background:var(--red);transition:transform .5s .15s}
+#dash{display:flex;gap:5px;margin-top:7px}#dash b{height:5px;flex:1;background:#0009;position:relative;overflow:hidden}#dash b i{position:absolute;inset:0;background:var(--cy);transform-origin:0 50%}
+#gun{right:28px;bottom:74px;text-align:right}
+#gun .n{font-size:58px;line-height:.9;font-weight:600;font-stretch:75%}#gun .n small{font-size:20px;color:var(--dim);font-weight:400}
+#gun .w{font-size:19px;letter-spacing:.06em;margin-top:6px}#gun .a{font-size:13px;color:var(--dim);margin-top:2px}
+#slots{display:flex;gap:4px;justify-content:flex-end;margin-top:9px}#slots span{width:30px;padding:3px 0 4px;text-align:center;font-size:13px;background:#0008;color:#77757c;border-bottom:3px solid transparent}#slots .own{color:var(--ink)}#slots .on{background:var(--ink);color:#0b0b10;text-shadow:none}#slots .out{color:var(--red)}
+#abil{left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:14px}
+.ab{width:62px;height:62px;position:relative;display:grid;place-items:center;font-size:24px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--v)*1turn),#0009 0)}.ab::before{content:"";position:absolute;inset:4px;border-radius:50%;background:#0c0c13}.ab b{position:relative;font-weight:600}.ab.rdy{box-shadow:0 0 22px -2px var(--c)}.ab span{position:absolute;top:100%;margin-top:3px;font-size:11px;color:var(--dim);white-space:nowrap}
+#top{top:18px;left:50%;transform:translateX(-50%);text-align:center;min-width:300px}#top .wv{font-size:22px;font-weight:600}#top .fo{font-size:14px;color:var(--dim);margin-top:2px}
+#boss{width:min(620px,52vw)}#boss h3{font-size:22px;font-weight:600;letter-spacing:.05em}#boss .bar{height:13px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}#boss .bar i:nth-child(2){background:linear-gradient(90deg,#ff7a2e,#ff3d55)}#boss .bar u{position:absolute;top:0;bottom:0;width:2px;background:#000}
+#score{top:18px;right:28px;text-align:right}#score .s{font-size:32px;font-weight:600;font-stretch:75%}#rk{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:4px;opacity:0;transition:opacity .3s}#rk.on{opacity:1}#rk b{font-size:52px;line-height:.9;font-weight:700;font-style:italic;color:var(--amb)}#rk.pop b{animation:pop .35s}#rk div{font-size:14px;width:96px}#rk .bar{height:5px;margin-top:4px}#rk .bar i{background:var(--amb)}
+@keyframes pop{0%{transform:scale(2.1)}100%{transform:none}}
+#ups{left:28px;top:20px;display:flex;flex-wrap:wrap;gap:5px;max-width:270px}#ups span{min-width:29px;height:29px;padding:0 5px;background:#0a0a10b0;display:grid;grid-auto-flow:column;gap:3px;place-items:center;font-size:16px;font-family:"Segoe UI Symbol","Segoe UI",sans-serif;border-bottom:2px solid var(--c)}#ups small{font-size:11px;color:var(--dim)}
+#msg{top:23%;left:50%;transform:translateX(-50%);text-align:center;width:90vw}#msg h2{font-size:clamp(32px,4.6vw,62px);font-weight:700;font-stretch:75%;letter-spacing:.02em;line-height:1}#msg p{font-size:18px;margin-top:8px;color:#ddd7cc}#msg.syn h2{color:var(--cy)}#msg.boss h2{color:var(--red)}#msg.arm h2{color:var(--amb)}#msg.in{animation:mi .28s cubic-bezier(.2,1.3,.4,1)}@keyframes mi{0%{opacity:0;transform:translateX(-50%) scaleX(1.35)}100%{opacity:1;transform:translateX(-50%)}}
+#fps{left:28px;bottom:4px;font-size:11px;color:#8d8b92}
+#need{left:50%;top:62%;transform:translateX(-50%);background:var(--bg);padding:10px 18px;font-size:17px}
+.scr{position:fixed;inset:0;overflow:auto;display:flex}
+#menu{background:linear-gradient(90deg,rgba(6,6,10,.93) 0,rgba(6,6,10,.72) 42%,rgba(6,6,10,.05) 75%)}
+#menu .in{margin:auto 0;padding:34px 0 34px 6vw;width:min(560px,94vw)}
+h1{font-size:clamp(54px,7.6vw,104px);font-weight:700;font-stretch:75%;line-height:.84;letter-spacing:-.01em}h1 em{font-style:normal;color:var(--amb)}
+.lead{color:#cfc9be;margin:16px 0 22px;font-size:17px;line-height:1.45;max-width:44ch}
+.btn{background:#ffffff12;border:1px solid var(--ln);padding:11px 20px;font-size:17px;cursor:pointer;border-radius:3px}.btn:hover,.btn.hov{background:#ffffff28}.btn:focus-visible,.seg button:focus-visible,input:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.btn.go{background:var(--amb);border-color:var(--amb);color:#160d02;font-weight:700;font-size:24px;padding:13px 42px}.btn.go:hover,.btn.go.hov{background:#ffc273}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seg{display:flex}.seg button{background:#ffffff0d;border:1px solid var(--ln);margin-right:-1px;padding:9px 15px;cursor:pointer}.seg button.on{background:var(--ink);color:#0b0b10;font-weight:600}
+label.f{display:block;font-size:14px;color:var(--dim);margin:0 0 6px}input[type=text]{background:#0008;border:1px solid var(--ln);padding:9px 12px;border-radius:3px;width:170px}
+.fs{margin-bottom:18px}
+table{border-collapse:collapse;font-size:15px;width:100%;font-variant-numeric:tabular-nums}td,th{padding:5px 12px 5px 0;text-align:left;border-bottom:1px solid #ffffff14;font-weight:400}th{color:var(--dim);font-size:13px}td.r,th.r{text-align:right;padding-right:0}
+.ov{background:rgba(6,6,10,.74)}.ov .box{margin:auto;padding:32px;width:min(880px,96vw)}.ov h2{font-size:clamp(38px,5vw,64px);font-weight:700;font-stretch:75%;line-height:1;margin-bottom:8px}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:22px 0 18px}
+.card{background:#101017f2;border:1px solid var(--ln);border-top:5px solid var(--c);padding:22px 20px 18px;min-height:262px;cursor:pointer;text-align:left;display:flex;flex-direction:column;border-radius:3px;transition:transform .12s,background .12s;animation:cd .35s backwards}.card:nth-child(2){animation-delay:.07s}.card:nth-child(3){animation-delay:.14s}@keyframes cd{0%{opacity:0;transform:translateY(40px)}}
+.card:hover,.card.hov,.card:focus-visible{transform:translateY(-8px);background:#1b1b26;outline:2px solid var(--c)}.card .ic{font-size:46px;line-height:1;color:var(--c);font-family:"Segoe UI Symbol","Segoe UI",sans-serif;height:52px}.card h3{font-size:23px;margin:12px 0 7px;font-weight:600;line-height:1.1}.card p{font-size:16px;line-height:1.4;color:#d8d3c9;flex:1}.card .ft{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-top:12px}.card .sy{color:var(--cy);font-size:14px;margin-top:8px}
+#cur{position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px;border:2px solid var(--ink);border-radius:50%;pointer-events:none;z-index:9;box-shadow:0 0 0 1px #000a}#cur::after{content:"";position:absolute;inset:9px;background:var(--amb);border-radius:50%}
+.st{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 26px;margin:22px 0}.st div{font-size:14px;color:var(--dim)}.st b{display:block;color:var(--ink);font-size:32px;font-weight:600;font-stretch:75%}
+.opt{display:grid;grid-template-columns:190px 1fr 56px;gap:12px 16px;align-items:center;margin:20px 0;max-width:560px}.opt input{accent-color:var(--amb);width:100%}
+.ct{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 34px;font-size:15px;margin:14px 0;max-width:640px}.ct div{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff14;padding:5px 0;gap:14px}.ct kbd{font:inherit;color:var(--amb);white-space:nowrap}
+#load{position:fixed;inset:0;background:#07070b;display:grid;place-items:center;font-size:19px;z-index:20;padding:30px;text-align:center}
+@media(max-width:720px){#cards{grid-template-columns:1fr}.card{min-height:0}.st{grid-template-columns:repeat(2,1fr)}.ct{grid-template-columns:1fr}#menu{background:rgba(6,6,10,.8)}#menu .in{padding:24px 18px}}
+@media(max-height:640px){.lead{margin:10px 0 14px}.fs{margin-bottom:12px}.card{min-height:220px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><canvas id="o"></canvas>
+<div id="hud" class="hide">
+  <div id="ups"></div>
+  <div id="top"><div id="wv"><div class="wv"></div><div class="fo"></div></div><div id="boss" class="hide"><h3></h3><div class="bar"><i class="g"></i><i></i><u style="left:33%"></u><u style="left:66%"></u></div></div></div>
+  <div id="score"><div class="s">0</div><div id="rk"><div><span></span><div class="bar"><i></i></div></div><b>D</b></div></div>
+  <div id="msg"></div>
+  <div id="need" class="hide">Haz clic en la pantalla para apuntar con el ratón</div>
+  <div id="hp"><div class="n"></div><div class="bar"><i class="g"></i><i></i></div><div id="dash"></div></div>
+  <div id="abil"><div class="ab" id="aE" style="--c:#a86bff"><b>E</b><span>Singularidad</span></div><div class="ab" id="aQ" style="--c:#5cc8ff"><b>Q</b><span>Sobrecarga</span></div></div>
+  <div id="gun"><div class="n"></div><div class="w"></div><div class="a"></div><div id="slots"></div></div>
+  <div id="fps"></div>
+</div>
+<div id="menu" class="scr hide"><div class="in">
+  <h1>HORIZONTE<br><em>CERO</em></h1>
+  <p class="lead">Quince oleadas y tres jefes en una plataforma que cae hacia un agujero negro. Muévete siempre: quedarse quieto es morir.</p>
+  <div class="fs"><label class="f">Dificultad</label><div class="seg" id="diff"></div></div>
+  <div class="fs row" style="align-items:flex-end"><div><label class="f" for="name">Tu nombre</label><input type="text" id="name" maxlength="12" autocomplete="off"></div><div><label class="f" for="seed">Código de reto (opcional)</label><input type="text" id="seed" maxlength="16" autocomplete="off" placeholder="ej. NAVIDAD"></div></div>
+  <div class="row"><button class="btn go" id="play">JUGAR</button><button class="btn" id="bRec">Récords</button><button class="btn" id="bCtl">Controles</button><button class="btn" id="bOpt">Opciones</button></div>
+  <div id="panel" style="margin-top:20px"></div>
+</div></div>
+<div id="pick" class="scr ov hide"><div class="box"><h2>ELIGE UNA MEJORA</h2><div id="pinfo" style="color:var(--dim);font-size:16px"></div><div id="cards"></div><div class="row"><button class="btn" id="reroll"></button><span style="color:var(--dim)">También puedes elegir con 1, 2 y 3</span></div></div></div>
+<div id="pause" class="scr ov hide"><div class="box"><h2>PAUSA</h2><div id="pOpt"></div><div class="row"><button class="btn go" id="resume">SEGUIR</button><button class="btn" id="quit">Salir al menú</button></div></div></div>
+<div id="end" class="scr ov hide"><div class="box"><h2 id="eT"></h2><p id="eS" style="font-size:18px;color:#d8d3c9"></p><div class="st" id="eSt"></div><div id="eTb"></div><div class="row" style="margin-top:20px"><button class="btn go" id="again">OTRA VEZ</button><button class="btn hide" id="endless">Seguir en modo infinito</button><button class="btn" id="toMenu">Menú</button></div></div></div>
+<div id="cur" class="hide"></div>
+<div id="load">Encendiendo el agujero negro…</div>
+<script src="js/core.js"></script><script src="js/render.js"></script><script src="js/audio.js"></script><script src="js/data.js"></script><script src="js/world.js"></script><script src="js/fx.js"></script><script src="js/combat.js"></script><script src="js/player.js"></script><script src="js/foes.js"></script><script src="js/bosses.js"></script><script src="js/ui.js"></script><script src="js/game.js"></script>
+</body>
+</html>
