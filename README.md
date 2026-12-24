@@ -26,7 +26,7 @@ Shooter 3D por oleadas para el navegador, sobre una plataforma que cae hacia un 
 
 ![Un compañero en la arena](capturas/cooperativo.jpg)
 
-**Jugar en línea:** https://horizonte-cero.onrender.com (si nadie ha entrado en un rato, la primera carga puede tardar cerca de un minuto)
+Se juega desde el mismo [enlace del juego](https://horizonte-cero.netlify.app/). Las salas usan un servidor gratis que se duerme si nadie juega, así que crear la primera puede tardar cerca de un minuto.
 
 Uno crea la sala con **Con amigos** y pasa el código de 4 letras o el enlace. Entre más jugadores, más enemigos y jefes más resistentes. Si alguien cae, revive cuando un compañero se queda tres segundos a su lado; la partida termina si caen todos. Cada quien elige sus propias mejoras.
 
@@ -79,7 +79,7 @@ node servidor.js
 
 Abre http://localhost:8080. Con `node servidor.js --red` también pueden entrar otros equipos de la misma red.
 
-Para ponerlo en internet, `render.yaml` ya trae la configuración de Render (New, Blueprint, elegir este repositorio).
+Para ponerlo en internet, `render.yaml` ya trae la configuración de Render (New, Blueprint, elegir este repositorio). Si el juego se abre desde otro sitio, la dirección del servidor va en `CASA`, en `js/net.js`.
 
 Pruebas del servidor: `node pruebas/servidor.mjs`
 
