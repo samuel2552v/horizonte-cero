@@ -2,7 +2,7 @@
 
 Shooter 3D por oleadas para el navegador, sobre una plataforma que cae hacia un agujero negro. Hecho con JavaScript y WebGL2 puros: sin motor de juegos, sin librerías y sin archivos de imagen o sonido.
 
-**[▶ Jugar ahora](https://horizonte-cero.netlify.app/)** (computador con teclado y ratón, en Chrome o Edge)
+**[▶ Jugar ahora](https://horizonte-cero.netlify.app/)** (computador con teclado y ratón, o celular acostado)
 
 ![Menú del juego frente al agujero negro](capturas/menu.jpg)
 
@@ -13,6 +13,9 @@ Shooter 3D por oleadas para el navegador, sobre una plataforma que cae hacia un 
 - 6 armas con disparo alterno
 - 36 mejoras y 7 sinergias para armar cada partida
 - Cooperativo en línea de 2 a 4 jugadores, con salas por código
+- Reto del día: las mismas oleadas y cartas para todos, con su propia tabla y un texto para retar a los amigos
+- Controles táctiles para celular y tableta, con ayuda para apuntar opcional
+- 12 logros que desbloquean colores para las armas
 - Código de reto: con el mismo código y dificultad salen las mismas oleadas
 - Tabla de récords en línea para cada dificultad y cada reto, además de los propios de cada navegador
 
@@ -63,6 +66,8 @@ La partida corre en el computador de quien crea la sala, y `servidor.js` solo pa
 | `js/foes.js`, `js/bosses.js` | Enemigos y jefes |
 | `js/data.js` | Armas, enemigos y mejoras |
 | `js/net.js` | Cooperativo: salas y sincronización |
+| `js/tactil.js` | Controles para celular y tableta |
+| `js/logros.js` | Logros y colores de las armas |
 | `js/records.js`, `supabase.sql` | Récords en línea, guardados en Supabase |
 | `servidor.js` | Entrega el juego y conecta las salas, sin librerías |
 | `js/ui.js`, `js/game.js` | Menús, oleadas y ciclo principal |

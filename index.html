@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#07070b">
 <title>Horizonte Cero</title>
 <style>
 :root{--amb:#ffa63d;--cy:#5cc8ff;--ink:#f4efe6;--dim:#a9a7ad;--red:#ff4a3d;--grn:#54f08a;--bg:rgba(9,9,14,.82);--ln:rgba(244,239,230,.16)}
 *{box-sizing:border-box;margin:0}
-html,body{height:100%;overflow:hidden;background:#07070b;color:var(--ink);font-family:Bahnschrift,"DIN Alternate","Segoe UI",system-ui,sans-serif;user-select:none}
-canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}#o{pointer-events:none}
+html,body{height:100%;overflow:hidden;background:#07070b;color:var(--ink);font-family:Bahnschrift,"DIN Alternate","Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}input{-webkit-user-select:text;user-select:text}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#o{pointer-events:none}
 button,input,select{font:inherit;color:inherit}
 .hide{display:none!important}
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #000a;font-variant-numeric:tabular-nums}
@@ -53,9 +54,11 @@ table{border-collapse:collapse;font-size:15px;width:100%;font-variant-numeric:ta
 .st{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 26px;margin:22px 0}.st div{font-size:14px;color:var(--dim)}.st b{display:block;color:var(--ink);font-size:32px;font-weight:600;font-stretch:75%}
 .opt{display:grid;grid-template-columns:190px 1fr 56px;gap:12px 16px;align-items:center;margin:20px 0;max-width:560px}.opt input{accent-color:var(--amb);width:100%}
 .ct{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 34px;font-size:15px;margin:14px 0;max-width:640px}.ct div{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff14;padding:5px 0;gap:14px}.ct kbd{font:inherit;color:var(--amb);white-space:nowrap}
-.pes{margin-bottom:12px}.pes button{padding:7px 13px;font-size:15px}tr.yo td{color:var(--amb);font-weight:600}.nt{color:var(--dim);font-size:14px;margin-top:10px;line-height:1.4}
+.dT{font-size:30px;font-weight:700;font-stretch:75%;line-height:1}.pes{margin-bottom:12px}.pes button{padding:7px 13px;font-size:15px}tr.yo td{color:var(--amb);font-weight:600}.nt{color:var(--dim);font-size:14px;margin-top:10px;line-height:1.4}
+.lg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lg button{display:grid;grid-template-columns:26px 1fr;gap:1px 10px;text-align:left;background:#0c0c13d0;border:1px solid var(--ln);border-radius:3px;padding:9px 11px;align-content:start}.lg i{grid-row:1/3;width:26px;height:26px;border-radius:50%}.lg b{font-weight:600;font-size:16px}.lg span{font-size:13px;color:var(--dim);line-height:1.35;grid-column:2}.lg .ok{cursor:pointer}.lg .ok:hover{background:#ffffff1c}.lg .on{outline:2px solid var(--ink)}.lg button:disabled i{opacity:.28}.lg button:disabled b{color:var(--dim)}.lg button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+#logro{position:fixed;right:28px;top:128px;z-index:8;width:min(320px,80vw);background:#0c0c13ee;padding:12px 16px 12px 22px;pointer-events:none;animation:cd .3s backwards}#logro::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c)}#logro b{display:block;font-size:19px;font-weight:600}#logro span{font-size:14px;color:#d8d3c9;line-height:1.35}
 #load{position:fixed;inset:0;background:#07070b;display:grid;place-items:center;font-size:19px;z-index:20;padding:30px;text-align:center}
-@media(max-width:720px){#cards{grid-template-columns:1fr}.card{min-height:0}.st{grid-template-columns:repeat(2,1fr)}.ct{grid-template-columns:1fr}#menu{background:rgba(6,6,10,.8)}#menu .in{padding:24px 18px}}
+@media(max-width:720px){#cards{grid-template-columns:1fr}.card{min-height:0}.st{grid-template-columns:repeat(2,1fr)}.ct,.lg{grid-template-columns:1fr}#menu{background:rgba(6,6,10,.8)}#menu .in{padding:24px 18px}}
 @media(max-height:640px){.lead{margin:10px 0 14px}.fs{margin-bottom:12px}.card{min-height:220px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #eq{left:28px;bottom:150px;display:grid;gap:7px;width:200px}#eq div{font-size:14px;line-height:1.2}#eq .bar{height:5px;margin-top:3px}#eq .bar i{background:var(--c)}#eq b{color:var(--c);font-weight:600}#eq em{font-style:normal;color:var(--red);float:right}
@@ -63,11 +66,30 @@ table{border-collapse:collapse;font-size:15px;width:100%;font-variant-numeric:ta
 #sala{background:linear-gradient(90deg,rgba(6,6,10,.94) 0,rgba(6,6,10,.78) 50%,rgba(6,6,10,.2) 90%)}#sala .in{margin:auto 0;padding:22px 0 22px 6vw;width:min(600px,94vw)}#sala h2{font-size:clamp(34px,4vw,56px);font-weight:700;font-stretch:75%;line-height:.95;margin-bottom:14px}
 #sCod{font-size:64px;line-height:1;font-weight:700;letter-spacing:.14em;color:var(--amb);user-select:text}#sLis{list-style:none;padding:0;margin:0 0 20px;max-width:420px}#sLis li{padding:9px 0;border-bottom:1px solid #ffffff14;font-size:18px;display:flex;justify-content:space-between}#sLis li span{color:var(--dim);font-size:14px}#sLis b{font-weight:600;color:var(--c)}#sLis .vac{color:#77757c}
 #sAv{min-height:24px;margin-top:14px;font-size:16px;color:var(--ink)}#sAv.mal{color:#ff8a7e}.btn:disabled{opacity:.45;cursor:default}
+/* ---------- celular ---------- */
+.tac{--u:clamp(.8px,.2564vh,1.3px);touch-action:manipulation;overscroll-behavior:none}
+#tac,#gira{display:none}.tac #tac{display:block;inset:0;pointer-events:auto;touch-action:none}.tac [data-t]{pointer-events:auto;touch-action:none}
+.bt,.tac .ab{position:absolute;width:var(--w);height:var(--w);right:var(--r);bottom:var(--b);margin:0 calc(var(--w)/-2) calc(var(--w)/-2) 0;border-radius:50%;display:grid;place-items:center;text-align:center}
+.bt{background:#0c0c1399;border:1.5px solid #f4efe659;color:var(--ink);font-size:calc(var(--u)*10.5);line-height:1.1;padding:3px}.bt svg{width:46%;height:46%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}.tac .pre{background-color:#ffffff40;border-color:#fff}
+#tF{--w:calc(var(--u)*92);--r:calc(var(--u)*72);--b:calc(var(--u)*82);background:#ffa63d3d;border-color:var(--amb)}#tS{--w:calc(var(--u)*66);--r:calc(var(--u)*168);--b:calc(var(--u)*46)}#tI{--w:calc(var(--u)*60);--r:calc(var(--u)*162);--b:calc(var(--u)*122)}#tAlt{--w:calc(var(--u)*62);--r:calc(var(--u)*100);--b:calc(var(--u)*176)}
+#tP{left:auto;right:10px;top:10px;width:42px;height:42px;margin:0;bottom:auto}
+#pal{position:absolute;left:calc(var(--u)*96);top:calc(100% - var(--u)*92);width:calc(var(--u)*112);height:calc(var(--u)*112);margin:calc(var(--u)*-56);border-radius:50%;border:1.5px solid #f4efe640;background:#0c0c1340;display:grid;place-items:center;pointer-events:none;opacity:.55}#pal.viva{opacity:1}#pal i{width:44%;height:44%;border-radius:50%;background:#f4efe68c}
+.tac #abil{display:contents}.tac .ab{--w:calc(var(--u)*54);font-size:calc(var(--u)*19)}.tac #aE{--r:calc(var(--u)*234);--b:calc(var(--u)*98)}.tac #aQ{--r:calc(var(--u)*226);--b:calc(var(--u)*164)}.tac .ab b{pointer-events:none;font-size:0}.tac .ab b::after{font-size:calc(var(--u)*22);content:"\25C9"}.tac #aQ b::after{content:"\2726"}.tac .ab span{font-size:9px;margin-top:1px;pointer-events:none}
+.tac #hp{left:12px;top:10px;bottom:auto;width:150px}.tac #hp .n{font-size:28px}.tac #hp .n small{font-size:13px}.tac #hp .bar{height:7px;margin-top:4px}.tac #dash{margin-top:4px}
+.tac #ups{left:12px;top:72px;max-width:196px;max-height:54px;overflow:hidden;gap:3px}.tac #ups span{min-width:21px;height:21px;font-size:12px;padding:0 3px}.tac #ups small{font-size:9px}
+.tac #eq{left:12px;top:132px;bottom:auto;width:140px;gap:4px}.tac #eq div{font-size:12px}
+.tac #score{right:62px;top:10px}.tac #score .s{font-size:24px}.tac #rk{margin-top:0}.tac #rk b{font-size:32px}.tac #rk div{font-size:11px;width:78px}
+.tac #top{top:10px;min-width:0}.tac #top .wv{font-size:17px}.tac #top .fo{font-size:12px;margin-top:0}.tac #boss{width:34vw}.tac #boss h3{font-size:15px}.tac #boss .bar{height:9px;margin-top:4px}
+.tac #gun{left:44%;right:auto;bottom:8px;transform:translateX(-50%);text-align:center}.tac #gun .n{font-size:26px}.tac #gun .n small{font-size:13px}.tac #gun .w{font-size:12px;margin-top:0}.tac #gun .a,.tac #tec{display:none}.tac #slots{justify-content:center;margin-top:3px}.tac #slots span{display:none;width:32px;padding:8px 0;font-size:15px}.tac #slots .own{display:block}
+.tac #msg{top:21%}.tac #msg h2{font-size:clamp(24px,8vh,46px)}.tac #msg p{font-size:14px;margin-top:4px}.tac #logro{top:66px;right:12px;width:230px;padding:8px 10px 8px 16px}.tac #logro b{font-size:15px}.tac #logro span{font-size:12px}
+@media(orientation:portrait){.tac.jugando #gira{position:fixed;inset:0;z-index:7;background:#07070b;display:grid;place-items:center;text-align:center;font-size:21px;line-height:1.4;padding:30px}}
+@media(max-height:480px) and (orientation:landscape){#cards{grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.card{min-height:0;padding:10px 12px}.card .ic{font-size:24px;height:28px}.card h3{font-size:17px;margin:4px 0 3px}.card p{font-size:13px;line-height:1.3}.card .ft{font-size:11px;margin-top:6px}.card .sy{font-size:12px;margin-top:4px}.ov .box{padding:14px 18px}.ov h2{font-size:28px;margin-bottom:4px}#menu .in,#sala .in{padding:18px 0 18px 5vw}#pause .box,#end .box{display:flex;flex-direction:column}#pause h2,#pause #pS{order:-2}#pause .box>.row{order:-1;margin:8px 0 4px}#end .box>.row{margin:4px 0 14px!important}#eTb{order:2}.btn.go{font-size:20px;padding:10px 30px}h1{font-size:40px}h1 br{display:none}h1 em{margin-left:.22em}#menu .in>.lead{display:none}#menu .fs{margin:12px 0}.st{grid-template-columns:repeat(4,1fr);gap:8px 18px;margin:12px 0}.st b{font-size:23px}#sCod{font-size:44px}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas><canvas id="o"></canvas>
 <div id="hud" class="hide">
+  <div id="tac"><div id="pal"><i></i></div><div class="bt" id="tF" data-t="fuego" aria-label="Disparar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></div><div class="bt" id="tAlt" data-t="alt"></div><div class="bt" id="tS" data-t="salto" aria-label="Saltar"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7"/></svg></div><div class="bt" id="tI" data-t="imp" aria-label="Impulso"><svg viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg></div><div class="bt" id="tP" data-t="p" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></div></div>
   <div id="ups"></div>
   <div id="top"><div id="wv"><div class="wv"></div><div class="fo"></div></div><div id="boss" class="hide"><h3></h3><div class="bar"><i class="g"></i><i></i><u style="left:33%"></u><u style="left:66%"></u></div></div></div>
   <div id="score"><div class="s">0</div><div id="rk"><div><span></span><div class="bar"><i></i></div></div><b>D</b></div></div>
@@ -75,7 +97,7 @@ table{border-collapse:collapse;font-size:15px;width:100%;font-variant-numeric:ta
   <div id="need" class="hide">Haz clic en la pantalla para apuntar con el ratón</div>
   <div id="eq"></div><div id="rev" class="hide"><span></span><div class="bar"><i></i></div></div>
   <div id="hp"><div class="n"></div><div class="bar"><i class="g"></i><i></i></div><div id="dash"></div></div>
-  <div id="abil"><div class="ab" id="aE" style="--c:#a86bff"><b>E</b><span>Singularidad</span></div><div class="ab" id="aQ" style="--c:#5cc8ff"><b>Q</b><span>Sobrecarga</span></div></div>
+  <div id="abil"><div class="ab" id="aE" data-t="e" style="--c:#a86bff"><b>E</b><span>Singularidad</span></div><div class="ab" id="aQ" data-t="q" style="--c:#5cc8ff"><b>Q</b><span>Sobrecarga</span></div></div>
   <div id="gun"><div class="n"></div><div class="w"></div><div class="a"></div><div id="slots"></div></div>
   <div id="fps"></div>
 </div>
@@ -84,7 +106,7 @@ table{border-collapse:collapse;font-size:15px;width:100%;font-variant-numeric:ta
   <p class="lead">Quince oleadas y tres jefes en una plataforma que cae hacia un agujero negro. Muévete siempre: quedarse quieto es morir.</p>
   <div class="fs"><label class="f">Dificultad</label><div class="seg" id="diff"></div></div>
   <div class="fs row" style="align-items:flex-end"><div><label class="f" for="name">Tu nombre</label><input type="text" id="name" maxlength="12" autocomplete="off"></div><div><label class="f" for="seed">Código de reto (opcional)</label><input type="text" id="seed" maxlength="16" autocomplete="off" placeholder="ej. NAVIDAD"></div></div>
-  <div class="row"><button class="btn go" id="play">JUGAR</button><button class="btn" id="bCoop">Con amigos</button><button class="btn" id="bRec">Récords</button><button class="btn" id="bCtl">Controles</button><button class="btn" id="bOpt">Opciones</button></div>
+  <div class="row"><button class="btn go" id="play">JUGAR</button><button class="btn" id="bDia">Reto del día</button><button class="btn" id="bCoop">Con amigos</button><button class="btn" id="bRec">Récords</button><button class="btn" id="bLog">Logros</button><button class="btn" id="bCtl">Controles</button><button class="btn" id="bOpt">Opciones</button></div>
   <div id="panel" style="margin-top:20px"></div>
 </div></div>
 <div id="sala" class="scr hide"><div class="in">
@@ -104,11 +126,13 @@ table{border-collapse:collapse;font-size:15px;width:100%;font-variant-numeric:ta
   <p id="sAv" role="status"></p>
   <button class="btn" id="sVol" style="margin-top:14px">Volver</button>
 </div></div>
-<div id="pick" class="scr ov hide"><div class="box"><h2>ELIGE UNA MEJORA</h2><div id="pinfo" style="color:var(--dim);font-size:16px"></div><div id="cards"></div><div class="row"><button class="btn" id="reroll"></button><span style="color:var(--dim)">También puedes elegir con 1, 2 y 3</span></div></div></div>
+<div id="pick" class="scr ov hide"><div class="box"><h2>ELIGE UNA MEJORA</h2><div id="pinfo" style="color:var(--dim);font-size:16px"></div><div id="cards"></div><div class="row"><button class="btn" id="reroll"></button><span id="tec" style="color:var(--dim)">También puedes elegir con 1, 2 y 3</span></div></div></div>
 <div id="pause" class="scr ov hide"><div class="box"><h2 id="pT">PAUSA</h2><p id="pS" class="hide" style="color:#d8d3c9;font-size:17px">La partida sigue: los enemigos te pueden atacar.</p><div id="pOpt"></div><div class="row"><button class="btn go" id="resume">SEGUIR</button><button class="btn" id="quit">Salir al menú</button></div></div></div>
-<div id="end" class="scr ov hide"><div class="box"><h2 id="eT"></h2><p id="eS" style="font-size:18px;color:#d8d3c9"></p><div class="st" id="eSt"></div><div id="eTb"></div><div class="row" style="margin-top:20px"><button class="btn go" id="again">OTRA VEZ</button><button class="btn hide" id="endless">Seguir en modo infinito</button><button class="btn" id="toMenu">Menú</button></div><p id="eEsp" class="hide" style="margin-top:14px;color:var(--dim)">El anfitrión decide si juegan otra.</p></div></div>
+<div id="end" class="scr ov hide"><div class="box"><h2 id="eT"></h2><p id="eS" style="font-size:18px;color:#d8d3c9"></p><div class="st" id="eSt"></div><p id="eLog" class="hide" style="margin:-8px 0 18px;color:var(--amb)"></p><div id="eTb"></div><div class="row" style="margin-top:20px"><button class="btn go" id="again">OTRA VEZ</button><button class="btn hide" id="retar">Retar por chat</button><button class="btn hide" id="endless">Seguir en modo infinito</button><button class="btn" id="toMenu">Menú</button></div><p id="eRet" class="hide" style="margin-top:14px;white-space:pre-line;user-select:text"></p><p id="eEsp" class="hide" style="margin-top:14px;color:var(--dim)">El anfitrión decide si juegan otra.</p></div></div>
+<div id="gira">Gira el teléfono para jugar acostado</div>
+<div id="logro" class="hide" role="status"></div>
 <div id="cur" class="hide"></div>
 <div id="load">Encendiendo el agujero negro…</div>
-<script src="js/core.js"></script><script src="js/render.js"></script><script src="js/audio.js"></script><script src="js/data.js"></script><script src="js/world.js"></script><script src="js/fx.js"></script><script src="js/net.js"></script><script src="js/combat.js"></script><script src="js/player.js"></script><script src="js/foes.js"></script><script src="js/bosses.js"></script><script src="js/ui.js"></script><script src="js/records.js"></script><script src="js/game.js"></script>
+<script src="js/core.js"></script><script src="js/render.js"></script><script src="js/audio.js"></script><script src="js/data.js"></script><script src="js/world.js"></script><script src="js/fx.js"></script><script src="js/net.js"></script><script src="js/combat.js"></script><script src="js/player.js"></script><script src="js/foes.js"></script><script src="js/bosses.js"></script><script src="js/ui.js"></script><script src="js/records.js"></script><script src="js/logros.js"></script><script src="js/tactil.js"></script><script src="js/game.js"></script>
 </body>
 </html>

@@ -31,7 +31,7 @@ $$;
 create or replace function public.enviar_record(p_jugador uuid, p_nombre text, p_dif int, p_reto text, p_puntos int, p_oleada int, p_segundos int)
 returns json language plpgsql security definer set search_path = '' as $$
 declare
-  v_nombre text; v_reto text; r text; v_mejor int; v_puesto int;
+  v_nombre text; v_reto text; v_cerrado boolean := false; r text; v_mejor int; v_puesto int;
 begin
   if p_jugador is null or p_dif is null or p_dif not between 0 and 2 or p_oleada is null or p_oleada not between 1 and 150
      or p_puntos is null or p_puntos <= 0 or p_puntos % 10 <> 0 or p_segundos is null or p_segundos not between 5 and 43200
@@ -41,6 +41,13 @@ begin
   v_nombre := left(btrim(regexp_replace(coalesce(p_nombre, ''), '[[:cntrl:]<>&"]', '', 'g')), 12);
   if v_nombre = '' then v_nombre := 'Anónimo'; end if;
   v_reto := left(upper(btrim(regexp_replace(coalesce(p_reto, ''), '[[:cntrl:]<>&"]', '', 'g'))), 16);
+  -- el reto del día solo recibe puntajes ese día (hora de Colombia) y hasta las 3 a. m. siguientes;
+  -- después, la partida cuenta solo para la tabla general
+  if v_reto ~ '^DIA-[0-9]{4}-[0-9]{2}-[0-9]{2}$' and v_reto not in (
+       'DIA-' || to_char(now() at time zone 'America/Bogota', 'YYYY-MM-DD'),
+       'DIA-' || to_char((now() - interval '3 hours') at time zone 'America/Bogota', 'YYYY-MM-DD')) then
+    v_reto := ''; v_cerrado := true;
+  end if;
   perform pg_advisory_xact_lock(7203);
   if (select count(*) from public.records where cuando > now() - interval '1 minute') >= 60 then
     return json_build_object('ok', false, 'motivo', 'espera');
@@ -60,7 +67,7 @@ begin
   if v_mejor is not null then
     select count(*) + 1 into v_puesto from public.records where dif = p_dif and reto = v_reto and puntos > v_mejor;
   end if;
-  return json_build_object('ok', true, 'puesto', v_puesto, 'mejor', v_mejor);
+  return json_build_object('ok', true, 'puesto', v_puesto, 'mejor', v_mejor, 'cerrado', v_cerrado);
 end $$;
 
 create or replace function public.ver_records(p_dif int, p_reto text, p_jugador uuid)
