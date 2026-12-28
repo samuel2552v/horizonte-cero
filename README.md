@@ -13,9 +13,12 @@ Shooter 3D por oleadas para el navegador, sobre una plataforma que cae hacia un 
 - 6 armas con disparo alterno
 - 36 mejoras y 7 sinergias para armar cada partida
 - Cooperativo en línea de 2 a 4 jugadores, con salas por código
+- Lobby con portales: ahí se junta la sala, prueban armas con muñecos y ven los trofeos de cada uno. También se puede entrar solo
+- La Fundición, misión de 6 a 8 minutos: enciendes tres válvulas, defiendes el núcleo mientras carga y vences a El Fundidor, un jefe con armadura que solo se ablanda si pisa el piso ardiente
+- Premios de La Fundición, solo de apariencia: color metal fundido, estela de brasas y título junto al nombre
 - Reto del día: las mismas oleadas y cartas para todos, con su propia tabla y un texto para retar a los amigos
 - Controles táctiles para celular y tableta, con ayuda para apuntar opcional
-- 12 logros que desbloquean colores para las armas
+- 13 logros que desbloquean colores para las armas
 - Código de reto: con el mismo código y dificultad salen las mismas oleadas
 - Tabla de récords en línea para cada dificultad y cada reto, además de los propios de cada navegador
 
@@ -31,7 +34,7 @@ Shooter 3D por oleadas para el navegador, sobre una plataforma que cae hacia un 
 
 Se juega desde el mismo [enlace del juego](https://horizonte-cero.netlify.app/). Las salas usan un servidor gratis que se duerme si nadie juega, así que crear la primera puede tardar cerca de un minuto.
 
-Uno crea la sala con **Con amigos** y pasa el código de 4 letras o el enlace. Entre más jugadores, más enemigos y jefes más resistentes. Si alguien cae, revive cuando un compañero se queda tres segundos a su lado; la partida termina si caen todos. Cada quien elige sus propias mejoras.
+Uno crea la sala con **Con amigos** y pasa el código de 4 letras o el enlace. Todos aparecen en el lobby, y cuando están juntos en el mismo portal empieza la partida. Si alguien se quedó quieto, el anfitrión puede empezar sin esperar. Entre más jugadores, más enemigos y jefes más resistentes. Si alguien cae, revive cuando un compañero se queda tres segundos a su lado; la partida termina si caen todos. Cada quien elige sus propias mejoras.
 
 La partida corre en el computador de quien crea la sala, y `servidor.js` solo pasa los mensajes. Cada jugador calcula su movimiento, sus disparos y el daño que recibe, así que el control responde al instante aunque haya retraso. Por eso mismo es para jugar entre amigos: no tiene protección contra trampas.
 
@@ -47,6 +50,7 @@ La partida corre en el computador de quien crea la sala, y `servidor.js` solo pa
 | Singularidad | E |
 | Sobrecarga | Q |
 | Cambiar de arma | 1 a 6, o la rueda |
+| Usar (en el lobby) | F |
 
 ## Lo técnico
 
@@ -66,6 +70,8 @@ La partida corre en el computador de quien crea la sala, y `servidor.js` solo pa
 | `js/foes.js`, `js/bosses.js` | Enemigos y jefes |
 | `js/data.js` | Armas, enemigos y mejoras |
 | `js/net.js` | Cooperativo: salas y sincronización |
+| `js/lobby.js` | Lobby, portales, muñecos de práctica y trofeos |
+| `js/mision.js` | Misión La Fundición |
 | `js/tactil.js` | Controles para celular y tableta |
 | `js/logros.js` | Logros y colores de las armas |
 | `js/records.js`, `supabase.sql` | Récords en línea, guardados en Supabase |

@@ -28,6 +28,7 @@ button,input,select{font:inherit;color:inherit}
 .ab{width:62px;height:62px;position:relative;display:grid;place-items:center;font-size:24px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--v)*1turn),#0009 0)}.ab::before{content:"";position:absolute;inset:4px;border-radius:50%;background:#0c0c13}.ab b{position:relative;font-weight:600}.ab.rdy{box-shadow:0 0 22px -2px var(--c)}.ab span{position:absolute;top:100%;margin-top:3px;font-size:11px;color:var(--dim);white-space:nowrap}
 #top{top:18px;left:50%;transform:translateX(-50%);text-align:center;min-width:300px}#top .wv{font-size:22px;font-weight:600}#top .fo{font-size:14px;color:var(--dim);margin-top:2px}
 #boss{width:min(620px,52vw)}#boss h3{font-size:22px;font-weight:600;letter-spacing:.05em}#boss .bar{height:13px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}#boss .bar i:nth-child(2){background:linear-gradient(90deg,#ff7a2e,#ff3d55)}#boss .bar u{position:absolute;top:0;bottom:0;width:2px;background:#000}
+#obj{width:min(420px,44vw)}#obj h3{font-size:22px;font-weight:600}#obj p{font-size:14px;color:#d8d3c9;margin:2px 0 0}#obj .bar{margin-top:6px}#obj .car i{background:var(--amb)}#obj .vid i{background:var(--grn)}#obj .vid.dano i{background:var(--red)}
 #score{top:18px;right:28px;text-align:right}#score .s{font-size:32px;font-weight:600;font-stretch:75%}#rk{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:4px;opacity:0;transition:opacity .3s}#rk.on{opacity:1}#rk b{font-size:52px;line-height:.9;font-weight:700;font-style:italic;color:var(--amb)}#rk.pop b{animation:pop .35s}#rk div{font-size:14px;width:96px}#rk .bar{height:5px;margin-top:4px}#rk .bar i{background:var(--amb)}
 @keyframes pop{0%{transform:scale(2.1)}100%{transform:none}}
 #ups{left:28px;top:20px;display:flex;flex-wrap:wrap;gap:5px;max-width:270px}#ups span{min-width:29px;height:29px;padding:0 5px;background:#0a0a10b0;display:grid;grid-auto-flow:column;gap:3px;place-items:center;font-size:16px;font-family:"Segoe UI Symbol","Segoe UI",sans-serif;border-bottom:2px solid var(--c)}#ups small{font-size:11px;color:var(--dim)}
@@ -64,7 +65,9 @@ table{border-collapse:collapse;font-size:15px;width:100%;font-variant-numeric:ta
 #eq{left:28px;bottom:150px;display:grid;gap:7px;width:200px}#eq div{font-size:14px;line-height:1.2}#eq .bar{height:5px;margin-top:3px}#eq .bar i{background:var(--c)}#eq b{color:var(--c);font-weight:600}#eq em{font-style:normal;color:var(--red);float:right}
 #rev{left:50%;top:58%;transform:translateX(-50%);text-align:center;font-size:17px;width:280px}#rev .bar i{background:var(--grn)}
 #sala{background:linear-gradient(90deg,rgba(6,6,10,.94) 0,rgba(6,6,10,.78) 50%,rgba(6,6,10,.2) 90%)}#sala .in{margin:auto 0;padding:22px 0 22px 6vw;width:min(600px,94vw)}#sala h2{font-size:clamp(34px,4vw,56px);font-weight:700;font-stretch:75%;line-height:.95;margin-bottom:14px}
-#sCod{font-size:64px;line-height:1;font-weight:700;letter-spacing:.14em;color:var(--amb);user-select:text}#sLis{list-style:none;padding:0;margin:0 0 20px;max-width:420px}#sLis li{padding:9px 0;border-bottom:1px solid #ffffff14;font-size:18px;display:flex;justify-content:space-between}#sLis li span{color:var(--dim);font-size:14px}#sLis b{font-weight:600;color:var(--c)}#sLis .vac{color:#77757c}
+#sCod{font-size:64px;line-height:1;font-weight:700;letter-spacing:.14em;color:var(--amb);user-select:text}
+#lobI,#acc{display:none}.lob #lobI{display:block;right:28px;top:18px;text-align:right;font-size:15px;line-height:1.45}#lobI small{display:block;color:var(--dim);font-size:13px;line-height:1}#lobI .cod{display:block;font-size:46px;line-height:1.05;letter-spacing:.12em;margin-right:-.12em;color:var(--amb);font-weight:700}#lobI div{color:#d8d3c9}#lobI div b{color:var(--c);font-weight:600}
+.lob #acc{display:block;left:50%;top:62%;transform:translateX(-50%);background:var(--bg);padding:10px 18px;font-size:18px;white-space:nowrap}#acc kbd{font:inherit;font-weight:700;background:var(--ink);color:#0b0b10;padding:1px 9px;margin-right:10px;text-shadow:none}.lob #score,.lob #eq,.lob #hp{display:none}
 #sAv{min-height:24px;margin-top:14px;font-size:16px;color:var(--ink)}#sAv.mal{color:#ff8a7e}.btn:disabled{opacity:.45;cursor:default}
 /* ---------- celular ---------- */
 .tac{--u:clamp(.8px,.2564vh,1.3px);touch-action:manipulation;overscroll-behavior:none}
@@ -79,7 +82,7 @@ table{border-collapse:collapse;font-size:15px;width:100%;font-variant-numeric:ta
 .tac #ups{left:12px;top:72px;max-width:196px;max-height:54px;overflow:hidden;gap:3px}.tac #ups span{min-width:21px;height:21px;font-size:12px;padding:0 3px}.tac #ups small{font-size:9px}
 .tac #eq{left:12px;top:132px;bottom:auto;width:140px;gap:4px}.tac #eq div{font-size:12px}
 .tac #score{right:62px;top:10px}.tac #score .s{font-size:24px}.tac #rk{margin-top:0}.tac #rk b{font-size:32px}.tac #rk div{font-size:11px;width:78px}
-.tac #top{top:10px;min-width:0}.tac #top .wv{font-size:17px}.tac #top .fo{font-size:12px;margin-top:0}.tac #boss{width:34vw}.tac #boss h3{font-size:15px}.tac #boss .bar{height:9px;margin-top:4px}
+.tac #top{top:10px;min-width:0}.tac #top .wv{font-size:17px}.tac #top .fo{font-size:12px;margin-top:0}.tac #boss{width:34vw}.tac.lob #lobI{right:62px;top:9px;font-size:12px;line-height:1.3}.tac #lobI .cod{font-size:28px}.tac.lob #gun .n,.tac.lob #gun .w{display:none}.tac.lob #acc{left:41%;top:auto;bottom:58px;font-size:15px;padding:13px 18px;border:1.5px solid var(--amb);border-radius:4px}.tac #boss h3{font-size:15px}.tac #obj{width:32vw}.tac #obj h3{font-size:15px}.tac #obj p{font-size:12px;margin:0}.tac #obj .bar{height:7px;margin-top:4px}.tac #boss .bar{height:9px;margin-top:4px}
 .tac #gun{left:44%;right:auto;bottom:8px;transform:translateX(-50%);text-align:center}.tac #gun .n{font-size:26px}.tac #gun .n small{font-size:13px}.tac #gun .w{font-size:12px;margin-top:0}.tac #gun .a,.tac #tec{display:none}.tac #slots{justify-content:center;margin-top:3px}.tac #slots span{display:none;width:32px;padding:8px 0;font-size:15px}.tac #slots .own{display:block}
 .tac #msg{top:21%}.tac #msg h2{font-size:clamp(24px,8vh,46px)}.tac #msg p{font-size:14px;margin-top:4px}.tac #logro{top:66px;right:12px;width:230px;padding:8px 10px 8px 16px}.tac #logro b{font-size:15px}.tac #logro span{font-size:12px}
 @media(orientation:portrait){.tac.jugando #gira{position:fixed;inset:0;z-index:7;background:#07070b;display:grid;place-items:center;text-align:center;font-size:21px;line-height:1.4;padding:30px}}
@@ -91,7 +94,7 @@ table{border-collapse:collapse;font-size:15px;width:100%;font-variant-numeric:ta
 <div id="hud" class="hide">
   <div id="tac"><div id="pal"><i></i></div><div class="bt" id="tF" data-t="fuego" aria-label="Disparar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></div><div class="bt" id="tAlt" data-t="alt"></div><div class="bt" id="tS" data-t="salto" aria-label="Saltar"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7"/></svg></div><div class="bt" id="tI" data-t="imp" aria-label="Impulso"><svg viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg></div><div class="bt" id="tP" data-t="p" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></div></div>
   <div id="ups"></div>
-  <div id="top"><div id="wv"><div class="wv"></div><div class="fo"></div></div><div id="boss" class="hide"><h3></h3><div class="bar"><i class="g"></i><i></i><u style="left:33%"></u><u style="left:66%"></u></div></div></div>
+  <div id="top"><div id="wv"><div class="wv"></div><div class="fo"></div></div><div id="obj" class="hide"><h3></h3><p></p><div class="bar car"><i></i></div><div class="bar vid"><i></i></div></div><div id="boss" class="hide"><h3></h3><div class="bar"><i class="g"></i><i></i><u style="left:33%"></u><u style="left:66%"></u></div></div></div>
   <div id="score"><div class="s">0</div><div id="rk"><div><span></span><div class="bar"><i></i></div></div><b>D</b></div></div>
   <div id="msg"></div>
   <div id="need" class="hide">Haz clic en la pantalla para apuntar con el ratón</div>
@@ -100,39 +103,35 @@ table{border-collapse:collapse;font-size:15px;width:100%;font-variant-numeric:ta
   <div id="abil"><div class="ab" id="aE" data-t="e" style="--c:#a86bff"><b>E</b><span>Singularidad</span></div><div class="ab" id="aQ" data-t="q" style="--c:#5cc8ff"><b>Q</b><span>Sobrecarga</span></div></div>
   <div id="gun"><div class="n"></div><div class="w"></div><div class="a"></div><div id="slots"></div></div>
   <div id="fps"></div>
+  <div id="lobI"></div><div id="acc" class="hide" data-t="usar"></div>
 </div>
 <div id="menu" class="scr hide"><div class="in">
   <h1>HORIZONTE<br><em>CERO</em></h1>
   <p class="lead">Quince oleadas y tres jefes en una plataforma que cae hacia un agujero negro. Muévete siempre: quedarse quieto es morir.</p>
-  <div class="fs"><label class="f">Dificultad</label><div class="seg" id="diff"></div></div>
+  <div class="fs"><label class="f">Dificultad</label><div class="seg dif" id="diff"></div></div>
   <div class="fs row" style="align-items:flex-end"><div><label class="f" for="name">Tu nombre</label><input type="text" id="name" maxlength="12" autocomplete="off"></div><div><label class="f" for="seed">Código de reto (opcional)</label><input type="text" id="seed" maxlength="16" autocomplete="off" placeholder="ej. NAVIDAD"></div></div>
-  <div class="row"><button class="btn go" id="play">JUGAR</button><button class="btn" id="bDia">Reto del día</button><button class="btn" id="bCoop">Con amigos</button><button class="btn" id="bRec">Récords</button><button class="btn" id="bLog">Logros</button><button class="btn" id="bCtl">Controles</button><button class="btn" id="bOpt">Opciones</button></div>
+  <div class="row"><button class="btn go" id="play">JUGAR</button><button class="btn" id="bDia">Reto del día</button><button class="btn" id="bCoop">Con amigos</button><button class="btn" id="bLob">Lobby</button><button class="btn" id="bRec">Récords</button><button class="btn" id="bLog">Logros</button><button class="btn" id="bCtl">Controles</button><button class="btn" id="bOpt">Opciones</button></div>
   <div id="panel" style="margin-top:20px"></div>
 </div></div>
 <div id="sala" class="scr hide"><div class="in">
   <h2>JUGAR CON AMIGOS</h2>
   <div id="sEnt">
-    <p class="lead">De 2 a 4 jugadores contra las mismas oleadas. Uno crea la sala y les pasa el código a los demás.</p>
+    <p class="lead">De 2 a 4 jugadores contra las mismas oleadas. Uno crea la sala, les pasa el código a los demás y se encuentran todos en el lobby.</p>
     <div class="fs"><label class="f" for="sNom">Tu nombre</label><input type="text" id="sNom" maxlength="12" autocomplete="off"></div>
     <div class="fs"><button class="btn go" id="sCrear">CREAR SALA</button></div>
     <div class="fs row" style="align-items:flex-end"><div><label class="f" for="sIn">Código de tu amigo</label><input type="text" id="sIn" maxlength="4" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.14em"></div><button class="btn" id="sUnir">Entrar</button></div>
-  </div>
-  <div id="sDen" class="hide">
-    <div class="fs"><label class="f">Código de la sala</label><div class="row"><div id="sCod"></div><button class="btn" id="sLink">Copiar enlace</button></div></div>
-    <ul id="sLis"></ul>
-    <div class="fs" id="sDif"><label class="f">Dificultad</label><div class="seg"></div></div>
-    <div class="row"><button class="btn go" id="sIni">EMPEZAR</button></div>
   </div>
   <p id="sAv" role="status"></p>
   <button class="btn" id="sVol" style="margin-top:14px">Volver</button>
 </div></div>
 <div id="pick" class="scr ov hide"><div class="box"><h2>ELIGE UNA MEJORA</h2><div id="pinfo" style="color:var(--dim);font-size:16px"></div><div id="cards"></div><div class="row"><button class="btn" id="reroll"></button><span id="tec" style="color:var(--dim)">También puedes elegir con 1, 2 y 3</span></div></div></div>
-<div id="pause" class="scr ov hide"><div class="box"><h2 id="pT">PAUSA</h2><p id="pS" class="hide" style="color:#d8d3c9;font-size:17px">La partida sigue: los enemigos te pueden atacar.</p><div id="pOpt"></div><div class="row"><button class="btn go" id="resume">SEGUIR</button><button class="btn" id="quit">Salir al menú</button></div></div></div>
-<div id="end" class="scr ov hide"><div class="box"><h2 id="eT"></h2><p id="eS" style="font-size:18px;color:#d8d3c9"></p><div class="st" id="eSt"></div><p id="eLog" class="hide" style="margin:-8px 0 18px;color:var(--amb)"></p><div id="eTb"></div><div class="row" style="margin-top:20px"><button class="btn go" id="again">OTRA VEZ</button><button class="btn hide" id="retar">Retar por chat</button><button class="btn hide" id="endless">Seguir en modo infinito</button><button class="btn" id="toMenu">Menú</button></div><p id="eRet" class="hide" style="margin-top:14px;white-space:pre-line;user-select:text"></p><p id="eEsp" class="hide" style="margin-top:14px;color:var(--dim)">El anfitrión decide si juegan otra.</p></div></div>
+<div id="pause" class="scr ov hide"><div class="box"><h2 id="pT">PAUSA</h2><p id="pS" class="hide" style="color:#d8d3c9;font-size:17px">La partida sigue: los enemigos te pueden atacar.</p><div id="pLob" class="hide"><div class="fs" id="lCod"><label class="f">Código de la sala</label><div class="row"><div id="sCod"></div><button class="btn" id="sLink">Copiar enlace</button></div></div><div class="fs" id="sDif"><label class="f">Dificultad</label><div class="seg dif"></div></div><button class="btn" id="bCol">Color de armas</button><p id="lAv" role="status" style="user-select:text"></p></div><div id="pOpt"></div><div class="row"><button class="btn go" id="resume">SEGUIR</button><button class="btn" id="quit">Salir al menú</button></div></div></div>
+<div id="end" class="scr ov hide"><div class="box"><h2 id="eT"></h2><p id="eS" style="font-size:18px;color:#d8d3c9"></p><div class="st" id="eSt"></div><p id="eLog" class="hide" style="margin:-8px 0 18px;color:var(--amb)"></p><div id="eTb"></div><div class="row" style="margin-top:20px"><button class="btn hide" id="aLob">Volver al lobby</button><button class="btn go" id="again">OTRA VEZ</button><button class="btn hide" id="retar">Retar por chat</button><button class="btn hide" id="endless">Seguir en modo infinito</button><button class="btn" id="toMenu">Menú</button></div><p id="eRet" class="hide" style="margin-top:14px;white-space:pre-line;user-select:text"></p><p id="eEsp" class="hide" style="margin-top:14px;color:var(--dim)">El anfitrión decide si juegan otra.</p></div></div>
+<div id="color" class="scr ov hide"><div class="box"><div id="cPan"></div><div class="row" style="margin-top:18px"><button class="btn go" id="cOk">LISTO</button></div></div></div>
 <div id="gira">Gira el teléfono para jugar acostado</div>
 <div id="logro" class="hide" role="status"></div>
 <div id="cur" class="hide"></div>
 <div id="load">Encendiendo el agujero negro…</div>
-<script src="js/core.js"></script><script src="js/render.js"></script><script src="js/audio.js"></script><script src="js/data.js"></script><script src="js/world.js"></script><script src="js/fx.js"></script><script src="js/net.js"></script><script src="js/combat.js"></script><script src="js/player.js"></script><script src="js/foes.js"></script><script src="js/bosses.js"></script><script src="js/ui.js"></script><script src="js/records.js"></script><script src="js/logros.js"></script><script src="js/tactil.js"></script><script src="js/game.js"></script>
+<script src="js/core.js"></script><script src="js/render.js"></script><script src="js/audio.js"></script><script src="js/data.js"></script><script src="js/world.js"></script><script src="js/fx.js"></script><script src="js/net.js"></script><script src="js/combat.js"></script><script src="js/player.js"></script><script src="js/foes.js"></script><script src="js/bosses.js"></script><script src="js/ui.js"></script><script src="js/records.js"></script><script src="js/logros.js"></script><script src="js/tactil.js"></script><script src="js/mision.js"></script><script src="js/lobby.js"></script><script src="js/game.js"></script>
 </body>
 </html>
