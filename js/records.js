@@ -16,5 +16,13 @@ const Rec = (() => {
   async function manda(o) { const r = await llama('enviar_record', { p_jugador: quien(), ...o }); if (!r.ok && r.motivo === 'espera') throw new Error('espera'); return r; }
   N.enviar = async m => { const o = { p_nombre: m.name, p_dif: m.diff, p_reto: m.seed, p_puntos: m.score, p_oleada: m.wave, p_segundos: Math.floor(m.t) }; try { return await manda(o); } catch (e) { store.set('pend', [...pend(), o].slice(-10)); throw e; } };
   N.pendientes = async () => { if (!N.on()) return; const L = pend(); if (!L.length) return; store.set('pend', []); for (let i = 0; i < L.length; i++) try { await manda(L[i]); } catch (e) { store.set('pend', [...L.slice(i), ...pend()].slice(-10)); return; } };
+
+  /* ---------- reto del día: el mismo para todos, cambia a medianoche de Colombia (UTC-5) ---------- */
+  const DIA = /^DIA-\d{4}-(\d\d)-(\d\d)$/, MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  N.hoy = () => 'DIA-' + new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
+  N.esDia = s => DIA.test(s || '');
+  N.nom = s => { const m = DIA.exec(s || ''); return m && MES[m[1] - 1] ? `del ${+m[2]} de ${MES[m[1] - 1]}` : s || ''; };
+  N.falta = () => { const m = Math.ceil((864e5 - (Date.now() - 5 * 36e5) % 864e5) / 6e4), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : `${m} min`; };
+  N.invita = () => `Horizonte Cero, reto ${N.nom(S.seed)} en ${DIFF[S.diff].n.toLowerCase()}.\n${S.mode === 'win' ? 'Pasé las 15 oleadas' : `Llegué a la oleada ${S.wave}`} con ${fmt(S.score)} puntos. ¿Me ganas?\nhttps://horizonte-cero.netlify.app/#dia`;
   return N;
 })();
