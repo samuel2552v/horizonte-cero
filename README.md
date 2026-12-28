@@ -14,7 +14,7 @@ Shooter 3D por oleadas para el navegador, sobre una plataforma que cae hacia un 
 - 36 mejoras y 7 sinergias para armar cada partida
 - Cooperativo en línea de 2 a 4 jugadores, con salas por código
 - Código de reto: con el mismo código y dificultad salen las mismas oleadas
-- Tabla de récords guardada en el navegador
+- Tabla de récords en línea para cada dificultad y cada reto, además de los propios de cada navegador
 
 | Combate | Mejoras |
 |---|---|
@@ -63,6 +63,7 @@ La partida corre en el computador de quien crea la sala, y `servidor.js` solo pa
 | `js/foes.js`, `js/bosses.js` | Enemigos y jefes |
 | `js/data.js` | Armas, enemigos y mejoras |
 | `js/net.js` | Cooperativo: salas y sincronización |
+| `js/records.js`, `supabase.sql` | Récords en línea, guardados en Supabase |
 | `servidor.js` | Entrega el juego y conecta las salas, sin librerías |
 | `js/ui.js`, `js/game.js` | Menús, oleadas y ciclo principal |
 | `pruebas/` | Robot que juega solo para buscar errores, y script para juntar todo en un archivo |
