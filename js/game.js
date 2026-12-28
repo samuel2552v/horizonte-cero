@@ -12,10 +12,11 @@ function blendTheme(dt) { const a = R.theme, b = SECTORS[S.sec || 0], k = 1 - Ma
 
 function clearWorld() { E.length = Shots.length = Pick.length = Later.length = Zones.length = Holes.length = Lasers.length = Waves.length = Dying.length = 0; R.pulses.length = 0; FX.clear(); }
 function startGame(seed, diff = CFG.diff) {
+  Logros.inicio(seed);
   Snd.init(); clearWorld(); S.seed = seed; if (!Net.on) S.base = seed ? hashStr(seed) : (Math.random() * 2 ** 32) >>> 0; S.diff = diff; S.ovl = false; Object.assign(S, { wave: 0, score: 0, show: 0, kills: 0, combo: 0, comboT: 0, rank: 0, shots: 0, hits: 0, dmgOut: 0, dmgIn: 0, run: 0, inds: [], queue: [], phase: 'inter', pt: 2.2, slowT: 0, picks: 0, rr: 2, endless: false, sweep: false, top: 0 });
-  resetPlayer(); setSector(1); World.load('orbita', true); Object.assign(R.post, { hurt: 0, low: 0, chroma: 0, over: 0, flash: 0, fade: 1 }); S.mode = 'play'; UI.show(null); Input.lock(); Snd.pause(false); Snd.boss = false; UI.msg('HORIZONTE CERO', Net.on ? 'Si alguien cae, quédense a su lado para que reviva' : seed ? `Reto ${esc(seed)}` : 'Sobrevive quince oleadas');
+  resetPlayer(); setSector(1); World.load('orbita', true); Object.assign(R.post, { hurt: 0, low: 0, chroma: 0, over: 0, flash: 0, fade: 1 }); S.mode = 'play'; UI.show(null); Input.lock(); Snd.pause(false); Snd.boss = false; UI.msg('HORIZONTE CERO', Net.on ? 'Si alguien cae, quédense a su lado para que reviva' : seed ? `Reto ${esc(Rec.nom(seed))}` : 'Sobrevive quince oleadas');
 }
-function toMenu() { Net.salir(); S.ovl = false; clearWorld(); S.mode = 'menu'; S.wave = 0; setSector(1); World.load('orbita', true); Input.unlock(); Snd.pause(false); Snd.int = 0; Snd.boss = false; Object.assign(R.post, { hurt: 0, low: 0, chroma: 0, over: 0, flash: 0, fade: 0 }); UI.show('menu'); UI.clear2d(); }
+function toMenu() { Logros.guarda(); if ($('#panel').dataset.k === 'l') Logros.panel($('#panel')); Net.salir(); S.ovl = false; clearWorld(); S.mode = 'menu'; S.wave = 0; setSector(1); World.load('orbita', true); Input.unlock(); Snd.pause(false); Snd.int = 0; Snd.boss = false; Object.assign(R.post, { hurt: 0, low: 0, chroma: 0, over: 0, flash: 0, fade: 0 }); UI.show('menu'); UI.clear2d(); }
 function pause() { if (S.mode !== 'play' && S.mode !== 'pick') return; if (Net.on) { if (S.mode === 'play' && !S.ovl) { S.ovl = true; UI.pauseOpts(); UI.show('pause'); UI.clear2d(); Input.unlock(); } return; } S.was = S.mode; S.mode = 'pause'; UI.pauseOpts(); UI.show('pause'); Input.unlock(); Snd.pause(true); }
 function resume() { if (S.ovl) { S.ovl = false; UI.show(null); return Input.lock(); } if (S.mode !== 'pause') return; S.mode = S.was; UI.show(S.mode === 'pick' ? 'pick' : null); Snd.pause(false); Input.lock(); }
 
@@ -28,7 +29,7 @@ function compose(w) {
 const bossFor = w => w % 5 ? null : ['coloso', 'serpiente', 'eclipse'][(w / 5 - 1) % 3];
 function nextWave() { S.wave++; S.spT = .4; const b = bossFor(S.wave); Net.ola(b); S.queue = b ? [] : compose(S.wave); if (b) spawnFoe(b, 0, b === 'serpiente' ? -26 : -6); waveFx(b); }
 function waveFx(b) {
-  S.phase = 'fight'; S.sweep = false; S.t0 = S.run; if (b) { const f = FOES[b]; Snd.boss = true; Snd.int = 3; Snd.play('roar'); UI.msg(f.n, f.sub, 'boss', 3.6); FX.shake(.5); } else { Snd.boss = false; Snd.int = S.wave > 3 ? 3 : 2; Snd.play('wave'); UI.msg('OLEADA ' + S.wave, waveHint(S.wave)); }
+  S.phase = 'fight'; S.sweep = false; S.t0 = S.run; Logros.ola(); if (b) { const f = FOES[b]; Snd.boss = true; Snd.int = 3; Snd.play('roar'); UI.msg(f.n, f.sub, 'boss', 3.6); FX.shake(.5); } else { Snd.boss = false; Snd.int = S.wave > 3 ? 3 : 2; Snd.play('wave'); UI.msg('OLEADA ' + S.wave, waveHint(S.wave)); }
 }
 const HINT = { 1: 'Los rastreros se agachan antes de saltar', 2: 'Los centinelas disparan en ráfaga: muévete de lado', 3: 'Los detonadores explotan y dañan a los suyos', 4: 'Los morteros marcan en el piso dónde caen', 6: 'El escudo del bruto solo cubre el frente', 7: 'La línea morada del vigía avisa el disparo', 8: 'Los divisores se parten en tres', 9: 'Mata primero a la tejedora: protege a las demás' };
 const waveHint = w => HINT[w] || (w > 15 ? 'Modo infinito' : '');
@@ -40,7 +41,7 @@ function runWave(dt) {
     else if (!E.length && !Dying.length) { const T = S.run - S.t0, bonus = Math.round(Math.max(0, 90 - T) * 12 * S.wave / 50) * 50; S.score += bonus; if (Net.host) Net.ev(['c', bonus]); clearFx(bonus); }
   } else if (S.phase === 'clear') { S.pt -= dt; if (S.pt <= 0) { S.sweep = false; if (S.wave === 15 && !S.endless) { Net.fin('win'); return endGame(true); } S.picks = S.wave % 5 ? 1 : 2; if (!(S.wave % 5)) S.rr++; if (Net.on) Net.ofrece(); else offer(); } }
 }
-function clearFx(bonus) { S.phase = 'clear'; S.pt = 1.9; S.sweep = true; if (S.wave % 5) S.slowT = .45; Snd.int = 1; Snd.boss = false; Snd.play('clear'); UI.msg('OLEADA SUPERADA', bonus ? `Bono por rapidez: ${fmt(bonus)}` : '', '', 1.7); Shots.length = Lasers.length = Zones.length = Waves.length = 0; if (P.down) Net.revive(.4); }
+function clearFx(bonus) { Logros.superada(); S.phase = 'clear'; S.pt = 1.9; S.sweep = true; if (S.wave % 5) S.slowT = .45; Snd.int = 1; Snd.boss = false; Snd.play('clear'); UI.msg('OLEADA SUPERADA', bonus ? `Bono por rapidez: ${fmt(bonus)}` : '', '', 1.7); Shots.length = Lasers.length = Zones.length = Waves.length = 0; if (P.down) Net.revive(.4); }
 const UNLOCK = { 1: 2, 2: 3, 3: 4, 5: 5 };
 function offer() {
   S.mode = 'pick'; const rg = makeRng(S.base + S.wave * 104729 + S.picks * 31 + S.rr * 977 + Net.me * 15485863), L = [], boss = !(S.wave % 5); for (let n = 0; n < 3; n++) { const P2 = UPS.filter(u => (P.ups[u.id] || 0) < u.max && !L.includes(u) && !(u.id === 'nova' && S.wave < 3) && !(u.id === 'time' && Net.on)); if (!P2.length) break; let r = 0; const lk = 1 + S.wave * .06, W = [60, 29 * lk, 9 * lk * (boss ? 3 : 1), 2.4 * lk * (boss ? 4 : 1)]; if (boss) W[0] = 8; const rs = [0, 1, 2, 3].filter(i => P2.some(u => u.r === i)); let s = rs.reduce((a, i) => a + W[i], 0) * rg(); for (const i of rs) { s -= W[i]; r = i; if (s <= 0) break; } L.push(rg.pick(P2.filter(u => u.r === r))); }
@@ -49,24 +50,25 @@ function offer() {
 function reroll() { if (S.mode !== 'pick' || S.rr < 1) return; S.rr--; Snd.play('dash'); offer(); }
 function choose(i) { if (S.mode !== 'pick' || !S.offer[i]) return; const u = S.offer[i]; S.offer = []; Snd.play('ok'); addUp(u.id); if (--S.picks > 0) return offer(); if (Net.on) return Net.listo(); afterPick(); }
 function afterPick() {
-  S.mode = 'play'; UI.show(null); S.phase = 'inter'; S.pt = 3.4; heal(P.st.maxhp * .12); giveAmmo(.15); const g = UNLOCK[S.wave]; if (g && !P.own[g]) { P.own[g] = true; P.ammo[g] = WEAPONS[g].start; UI.msg('ARMA NUEVA: ' + WEAPONS[g].n, `Tecla ${g + 1}. Clic derecho: ${WEAPONS[g].alt.toLowerCase()}`, 'arm', 3.2); Snd.play('arm'); setGun(g); }
-  const w = S.wave + 1; if (Math.floor((w - 1) / 5) !== Math.floor((w - 2) / 5)) { setSector(w); UI.msg(SECTORS[S.sec].n, g ? `Arma nueva: ${WEAPONS[g].n}, tecla ${g + 1}` : 'Los enemigos se adaptan', 'arm', 3.2); } if (World.load(LAYOUT(w))) Snd.play('charge');
+  S.mode = 'play'; UI.show(null); S.phase = 'inter'; S.pt = 3.4; heal(P.st.maxhp * .12); giveAmmo(.15); const g = UNLOCK[S.wave]; if (g && !P.own[g]) { P.own[g] = true; P.ammo[g] = WEAPONS[g].start; UI.msg('ARMA NUEVA: ' + WEAPONS[g].n, Tac.on ? `Disparo alterno: ${WEAPONS[g].alt.toLowerCase()}` : `Tecla ${g + 1}. Clic derecho: ${WEAPONS[g].alt.toLowerCase()}`, 'arm', 3.2); Snd.play('arm'); setGun(g); }
+  const w = S.wave + 1; if (Math.floor((w - 1) / 5) !== Math.floor((w - 2) / 5)) { setSector(w); UI.msg(SECTORS[S.sec].n, g ? `Arma nueva: ${WEAPONS[g].n}${Tac.on ? '' : `, tecla ${g + 1}`}` : 'Los enemigos se adaptan', 'arm', 3.2); } if (World.load(LAYOUT(w))) Snd.play('charge');
 }
 function goEndless() { S.endless = true; S.picks = 2; S.rr++; Input.lock(); if (Net.on) { Net.fin('inf'); return Net.eligen(); } offer(); }
 
 /* ---------- final ---------- */
 function gameOver() { if (S.ovl) { S.ovl = false; UI.show(null); } S.mode = 'dead'; S.pt = 2.4; P.hp = 0; Snd.play('dead'); Snd.int = 0; Snd.boss = false; FX.shake(1); UI.msg('CAÍSTE', '', 'boss', 2.2); }
 function endGame(win, motivo) {
+  Logros.fin(); const lg = Logros.nuevos; $('#eLog').classList.toggle('hide', !lg.length); $('#eLog').textContent = (lg.length > 1 ? 'Logros nuevos: ' : 'Logro nuevo: ') + lg.map(l => l.n).join(', ');
   S.mode = win ? 'win' : 'over'; Input.unlock(); Snd.int = 0; Snd.boss = false; const rec = store.get('rec', []), me = { name: CFG.name || 'Anónimo', score: S.score, wave: S.wave, diff: S.diff, seed: S.seed || '', id: Date.now() }, best = !rec.some(r => r.diff === S.diff && r.score >= S.score); /* récord propio en esta dificultad */ if (!window.BOT && !Net.on) { if (S.recId) { const i = rec.findIndex(r => r.id === S.recId); if (i >= 0 && !win && S.endless) rec.splice(i, 1); } rec.push(me); rec.sort((a, b) => b.score - a.score); store.set('rec', rec.slice(0, 40)); } S.recId = win ? me.id : 0;
-  $('#eT').textContent = win ? 'ESCAPASTE' : best && !Net.on ? 'NUEVO RÉCORD' : 'FIN DE LA PARTIDA'; $('#eS').textContent = motivo || (win ? 'El Eclipse cayó y la plataforma sigue en pie.' : Net.on ? `Llegaron juntos a la oleada ${S.wave}.` : `Llegaste a la oleada ${S.wave}${S.seed ? ` del reto ${S.seed}` : ''}.`); const T = Math.floor(S.run);
-  $('#eSt').innerHTML = [['Puntos', fmt(S.score)], ['Enemigos', fmt(S.kills)], ['Precisión', Math.min(100, Math.round(S.hits / Math.max(1, S.shots) * 100)) + ' %'], ['Tiempo', `${Math.floor(T / 60)}:${String(T % 60).padStart(2, '0')}`], ['Daño hecho', fmt(S.dmgOut)], ['Daño recibido', fmt(S.dmgIn)], ['Mejor racha', S.top], ['Mejoras', Object.values(P.ups).reduce((a, b) => a + b, 0)]].map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join(''); if (Net.on) $('#eTb').innerHTML = UI.equipoFin(); else UI.recs($('#eTb'), { d: S.diff, reto: S.seed || '', envio: !window.BOT && Rec.on() && S.score > 0 ? Rec.enviar({ ...me, t: S.run }) : null }); $('#endless').classList.toggle('hide', !win || Net.guest || !!motivo); $('#again').classList.toggle('hide', Net.guest || !!motivo); if (Net.host) Net.puerta(true); UI.show('end'); UI.clear2d();
+  $('#eT').textContent = win ? 'ESCAPASTE' : best && !Net.on ? 'NUEVO RÉCORD' : 'FIN DE LA PARTIDA'; $('#eS').textContent = motivo || (win ? 'El Eclipse cayó y la plataforma sigue en pie.' : Net.on ? `Llegaron juntos a la oleada ${S.wave}.` : `Llegaste a la oleada ${S.wave}${S.seed ? ` del reto ${Rec.nom(S.seed)}` : ''}.`); const T = Math.floor(S.run);
+  $('#eSt').innerHTML = [['Puntos', fmt(S.score)], ['Enemigos', fmt(S.kills)], ['Precisión', Math.min(100, Math.round(S.hits / Math.max(1, S.shots) * 100)) + ' %'], ['Tiempo', `${Math.floor(T / 60)}:${String(T % 60).padStart(2, '0')}`], ['Daño hecho', fmt(S.dmgOut)], ['Daño recibido', fmt(S.dmgIn)], ['Mejor racha', S.top], ['Mejoras', Object.values(P.ups).reduce((a, b) => a + b, 0)]].map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join(''); if (Net.on) $('#eTb').innerHTML = UI.equipoFin(); else UI.recs($('#eTb'), { d: S.diff, reto: S.seed || '', envio: !window.BOT && Rec.on() && S.score > 0 ? Rec.enviar({ ...me, t: S.run }) : null }); $('#eRet').classList.add('hide'); $('#retar').classList.toggle('hide', Net.on || !Rec.esDia(S.seed)); $('#endless').classList.toggle('hide', !win || Net.guest || !!motivo); $('#again').classList.toggle('hide', Net.guest || !!motivo); if (Net.host) Net.puerta(true); UI.show('end'); UI.clear2d();
 }
 
 /* ---------- ciclo ---------- */
 function step(dt) {
   S.t += dt; Net.tick(dt); if (Net.on) S.stop = S.slowT = P.slowT = 0; const pl = S.mode === 'play' || S.mode === 'dead'; if (S.stop > 0) { S.stop -= dt; if (pl) dt *= .12; } S.slowT = Math.max(0, S.slowT - dt); const slow = S.slowT > 0, ref = P.slowT > 0, ov = P.over > 0; const tw = Net.on ? 1 : S.mode === 'dead' ? .3 : slow ? .3 : ov ? .4 : ref ? .35 : 1, tp = slow ? .45 : ref ? .85 : 1; S.tw = damp(S.tw, tw, 14, dt); S.tp = damp(S.tp, tp, 14, dt); Snd.slow = S.tw; const dw = dt * S.tw, dp = dt * S.tp;
   if (pl) {
-    if (S.mode === 'play') { S.run += dt; updPlayer(dp); S.top = Math.max(S.top, S.combo); if (S.comboT > 0 && S.phase === 'fight') { S.comboT -= dt * (1 + S.rank * .13); if (S.comboT <= 0) { S.combo = S.rank = 0; } } } else { S.pt -= dt; P.landB = damp(P.landB, -1.25, 4, dt); P.tilt = damp(P.tilt, .5, 3, dt); if (S.pt <= 0) endGame(false); }
+    if (S.mode === 'play') { S.run += dt; updPlayer(dp); Logros.mira(); S.top = Math.max(S.top, S.combo); if (S.comboT > 0 && S.phase === 'fight') { S.comboT -= dt * (1 + S.rank * .13); if (S.comboT <= 0) { S.combo = S.rank = 0; } } } else { S.pt -= dt; P.landB = damp(P.landB, -1.25, 4, dt); P.tilt = damp(P.tilt, .5, 3, dt); if (S.pt <= 0) endGame(false); }
     if (S.mode === 'play' || S.mode === 'dead') { for (let i = Later.length - 1; i >= 0; i--) { Later[i].t -= dw; if (Later[i].t <= 0) { const f = Later[i].f; Later.splice(i, 1); f(); } } updFoes(dw); updShots(dp, dw); updHoles(dp); updPick(dp); for (let i = Zones.length - 1; i >= 0; i--) if ((Zones[i].t -= dw) <= 0) Zones.splice(i, 1); if (S.mode === 'play') runWave(dt); }
   }
   World.update(dt); if (World.t < 3.6 && Math.random() < .3) FX.shake(.03); FX.update(pl ? dt * lerp(S.tw, 1, .35) : dt); R.tick(dt); S.hit = Math.max(0, S.hit - dt); blendTheme(dt); Snd.beat = Math.max(0, Snd.beat - dt * 4);
@@ -87,6 +89,7 @@ const Q = { acc: 0, n: 0, good: 0, cap: 1 };
 function adapt(ms) {
   if (ms > 110) { Q.acc = Q.n = 0; return; } /* ventana tapada o en segundo plano */
   Q.acc += ms; Q.n++; if (Q.acc < 900) return; const a = Q.acc / Q.n; S.fps = 1000 / a; Q.acc = Q.n = 0; if (!R.q.auto || S.mode === 'pause') return;
+  if (Tac.on && a > 24 && R.scale <= .5) { if (R.q.reflect) R.q.reflect = false; else R.q.shadows = false; } /* celulares justos: primero se van los reflejos y luego las sombras */
   if (a > 18.6 && R.scale > .5) { Q.cap = Math.max(.55, R.scale * .97); R.scale = Math.max(.5, R.scale * (a > 24 ? .8 : .9)); Q.good = 0; } else if (a < 17.3) { if (++Q.good > 9 && R.scale < Q.cap - .04) { R.scale = Math.min(Q.cap, R.scale * 1.06); Q.good = 4; } }
 }
 let lastT = 0;
@@ -94,13 +97,14 @@ function frame(now) {
   requestAnimationFrame(frame); const ms = Math.min(200, now - lastT); lastT = now; if (document.hidden) return; adapt(ms); tickFrame(Math.min(.05, ms / 1000));
 }
 function tickFrame(dt, oculto) {
-  if (window.BOT) window.BOT(dt); if (S.ovl) { Input.k = {}; Input.b = [false, false, false]; Input.end(); } if (S.mode === 'pause') { Input.end(); return; }
+  if (Tac.girar() && !Net.on) return Input.end(); if (window.BOT) window.BOT(dt); Tac.tick(dt); if (S.ovl) { Input.k = {}; Input.b = [false, false, false]; Input.end(); } if (S.mode === 'pause') { Input.end(); return; }
   if (S.mode === 'pick') { UI.cursor(Input); for (let i = 0; i < 3; i++) if (Input.hit['Digit' + (i + 1)]) choose(i); if (Input.hit.KeyR) reroll(); if (Input.hit.Escape) pause(); }
   else if (S.mode === 'play' && Input.hit.Escape && !Input.locked) pause();
   const n = dt > .026 ? 2 : 1; for (let i = 0; i < n; i++) { step(dt / n); if (i < n - 1) { Input.mx = Input.my = Input.wheel = 0; Input.hit = {}; Input.bHit = [false, false, false]; } } Input.end(); if (oculto) return; camera(dt); draw(); if ((S.mode === 'play' || S.mode === 'dead') && !S.ovl) UI.hud(dt, S.t);
 }
 (function boot() {
-  try { R.scale = CFG.scale || .85; R.init($('#c')); } catch (e) { $('#load').textContent = 'No se pudo iniciar: ' + e.message; console.error(e); return; }
+  try { R.scale = CFG.scale || (matchMedia('(pointer:coarse)').matches ? .65 : .85); R.init($('#c')); } catch (e) { $('#load').textContent = 'No se pudo iniciar: ' + e.message; console.error(e); return; }
   Input.init($('#c')); Input.onlock = l => { if (!l && (S.mode === 'play' || S.mode === 'pick')) pause(); }; addEventListener('mousedown', () => { if (S.mode === 'play' && !Input.locked && !S.ovl) Input.lock(); }); addEventListener('beforeunload', e => { if (Net.live && Net.host && Net.peers.size && S.mode !== 'over') e.preventDefault(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && !window.BOT) pause(); });
-  resetPlayer(); UI.init(); applyCfg(); toMenu(); $('#load').remove(); UI.coopInit(); Rec.pendientes(); requestAnimationFrame(t => { lastT = t; frame(t); });
+  $('#c').addEventListener('webglcontextlost', e => { e.preventDefault(); const d = document.createElement('div'); d.id = 'load'; d.textContent = 'El equipo soltó la imagen del juego. Toca aquí para volver a cargar.'; d.onclick = () => location.reload(); document.body.append(d); pause(); });
+  resetPlayer(); UI.init(); Tac.init(); applyCfg(); toMenu(); $('#load').remove(); UI.coopInit(); Rec.pendientes(); requestAnimationFrame(t => { lastT = t; frame(t); });
 })();

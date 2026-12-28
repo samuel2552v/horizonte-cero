@@ -93,6 +93,7 @@ const BOSS = {
 };
 const coreFx = e => { Lasers.length = 0; Snd.play('roar', e, 1); UI.msg('¡NÚCLEO EXPUESTO!', 'Pégale con todo', 'syn', 1.5); FX.shake(.5); };
 function bossDeath(e) {
+  Logros.jefe(e.k);
   Shots.length = Lasers.length = Waves.length = Zones.length = 0; if (!Net.guest) for (const o of E.slice()) if (o !== e && !o.dead) { o.minor = true; o.born = 0; sph(o); later(rnd(.1, 1.2), () => { if (!o.dead) die(o, {}); }); }
   S.slowT = 1.6; Snd.play('roar', e, 1); FX.shake(.8); R.post.flash = .6; P.inv = 3.5; const c = aimAt(e); let nx = 0; e.app = 1;
   Dying.push({ e, t: 0, upd(dt) { nx -= dt; e.flash = .3 + .3 * Math.sin(this.t * 40); if (nx <= 0) { nx = .17; const s = pick(e.hs); FX.boom(s[0] + rnd(-1, 1), s[1] + rnd(-1, 1), s[2] + rnd(-1, 1), 3, pick([COL.amb, FOES[e.k].eye])); } if (this.t < 2.6) return false; const cap = []; R.capture(cap); R.fx(); drawFoe(e, true); R.capture(null); FX.shatter(cap, c[0], c[1], c[2], 2.4); FX.boom(c[0], c[1], c[2], 12, FOES[e.k].eye); FX.boom(c[0], c[1] + 1, c[2], 8, COL.wht); R.post.flash = 1; FX.shake(1); S.slowT = .5; for (let i = 0; i < 7; i++) { drop('hp', c[0], 3, c[2], 15); drop('ammo', c[0], 3, c[2], .2); } return true; } });

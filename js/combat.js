@@ -17,6 +17,7 @@ function hurt(e, d, o = {}) {
   let crit = false; const pc = o.pc ?? 1; if (o.weak) d *= 1.7 * st.head; if ((gun || o.src === 'drone') && Math.random() < st.crit) { crit = true; d *= st.critM; }
   if (e.chill > 0 && o.weak) d *= 1.2;
   e.hp -= d; S.dmgOut += d; e.flash = Math.min(.8, (e.flash || 0) + (e.boss ? .12 : .4)); e.last = { x: (o.dx || 0), z: (o.dz || 0) };
+  if (gun && o.weak) Logros.debil();
   if (gun) { S.hit = .14; S.hitK = o.weak || crit ? 1 : 0; Snd.play(o.weak || crit ? 'crit' : 'hit', null, .55, .035); if (o.knock && !e.boss) { const k = o.knock / (1 + e.hpm / 90); knock(e, o.dx * k, o.dz * k); } }
   if (!P.over) P.ult = Math.min(1, P.ult + d / (2300 + S.wave * 340) * st.ult);
   if (!o.quiet) { if (e.num && e.num.t < .13 && !crit && FX.nums.includes(e.num)) { e.num.v += d; e.num.t = Math.min(e.num.t, .02); if (o.weak) e.num.cls = 'wk'; } else { FX.num(x, y, z, d, crit ? 'cr' : o.weak ? 'wk' : o.src === 'burn' ? 'bn' : ''); if (!crit) e.num = FX.nums[FX.nums.length - 1]; } }
@@ -44,6 +45,7 @@ function die(e, o) {
 }
 /* lo que se ve y lo que gana cada jugador cuando cae un enemigo */
 function dieFx(e, o, mine) {
+  if (mine) Logros.cae(e);
   const c = aimAt(e), d = hypot3(c[0] - P.x, c[1] - P.y - 1, c[2] - P.z); if (mine && P.st.steal) heal(P.st.steal);
   if (e.boss) { bossDeath(e); return; }
   const cap = []; R.capture(cap); drawFoe(e, true); R.capture(null); for (const m in R.mesh) for (const l of [0, 1]) R.mesh[m].b[l].n = 0; FX.shatter(cap, c[0], c[1], c[2], o.src === 'boom' ? 1.9 : 1.1, (o.dx || 0) * 16, (o.dz || 0) * 16);

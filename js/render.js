@@ -1,7 +1,7 @@
 'use strict';
 /* Motor de dibujo WebGL2 propio: instancias, sombras, reflejo en el piso, agujero negro, brillo HDR */
 const R = (() => {
-  let gl, cv, W = 0, H = 0, scale = 1;
+  let gl, cv, W = 0, H = 0, scale = 1, px = 1;
   const FL = 20, ML = 12;
   const mesh = {}, meshes = [];
   const T = {}, P = {};
@@ -192,7 +192,7 @@ const R = (() => {
   const full = () => { gl.bindVertexArray(emptyVao); gl.drawArrays(gl.TRIANGLES, 0, 3); };
 
   function resize(force) {
-    const w = Math.max(320, innerWidth), h = Math.max(200, innerHeight), sw = Math.round(w * scale), sh = Math.round(h * scale);
+    const w = Math.round(Math.max(320, innerWidth) * px), h = Math.round(Math.max(200, innerHeight) * px), sw = Math.round(w * scale), sh = Math.round(h * scale);
     if (!force && cv.width === w && cv.height === h && W === sw && H === sh) return;
     cv.width = w; cv.height = h; W = sw; H = sh;
     kill(T.main); kill(T.ref); kill(T.ldr); (T.bl || []).forEach(kill);
@@ -302,10 +302,10 @@ const R = (() => {
     light(x, y, z, Rr, r, g, b) { lights.push({ x, y, z, R: Rr, r, g, b, k: 0 }); },
     layer(l) { layer = l; }, mat(k, g = .4) { kind = k; gloss = g; }, fx(f = 0, d = 0) { flash = f; diss = d; },
     capture(a) { capture = a; },
-    get scale() { return scale; }, set scale(s) { scale = s; },
+    get px() { return px; }, set px(v) { px = v; }, get scale() { return scale; }, set scale(s) { scale = s; },
     get gl() { return gl; },
     pulse(x, z, s = 1, sp = 16) { pulses.push({ x, z, r: 0, s, sp }); if (pulses.length > 6) pulses.shift(); },
     tick(dt) { for (let i = pulses.length - 1; i >= 0; i--) { const p = pulses[i]; p.r += p.sp * dt; p.s *= Math.exp(-dt * 1.9); if (p.s < .02) pulses.splice(i, 1); } },
-    project(x, y, z) { const m = R.VP; if (!m) return null; const w = m[3] * x + m[7] * y + m[11] * z + m[15]; return { x: ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * cv.width, y: (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5) * cv.height, w }; }
+    project(x, y, z) { const m = R.VP; if (!m) return null; const w = m[3] * x + m[7] * y + m[11] * z + m[15]; return { x: ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * cv.width / px, y: (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5) * cv.height / px, w }; }
   };
 })();

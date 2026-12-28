@@ -73,7 +73,7 @@ const Input = {
     addEventListener('keyup', e => { this.k[e.code] = false; });
     addEventListener('blur', () => { this.k = {}; this.b = [false, false, false]; });
     addEventListener('mousemove', e => {
-      this.px = e.clientX / innerWidth; if (!this.locked && !this.free) return;
+      if (Tac.on) return; this.px = e.clientX / innerWidth; if (!this.locked && !this.free) return;
       /* algunos navegadores sueltan saltos falsos enormes al bloquear el puntero */
       if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;
       this.mx += e.movementX; this.my += e.movementY;
@@ -85,7 +85,7 @@ const Input = {
     document.addEventListener('pointerlockchange', () => { this.locked = !!document.pointerLockElement; if (this.locked) this.free = false; if (this.onlock) this.onlock(this.locked); });
     this.cv = cv;
   },
-  lock() { try { const p = this.cv.requestPointerLock({ unadjustedMovement: true }); if (p && p.catch) p.catch(() => { try { const q = this.cv.requestPointerLock(); if (q && q.catch) q.catch(() => { this.free = true; }); } catch (e) { this.free = true; } }); } catch (e) { } },
+  lock() { if (Tac.on) { this.free = true; return Tac.entra(); } try { const p = this.cv.requestPointerLock({ unadjustedMovement: true }); if (p && p.catch) p.catch(() => { try { const q = this.cv.requestPointerLock(); if (q && q.catch) q.catch(() => { this.free = true; }); } catch (e) { this.free = true; } }); } catch (e) { } },
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); },
   end() { this.hit = {}; this.bHit = [false, false, false]; this.mx = this.my = this.wheel = 0; }
 };
