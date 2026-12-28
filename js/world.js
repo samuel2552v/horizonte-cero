@@ -12,7 +12,12 @@ const World = (() => {
     trinchera: { n: 'TRINCHERA', b: [...q4(8.5, 0, 1.8, 13, 3.4), ...q4(0, 16, 15, 1.8, 3.4), ...q4(21, 20, 8, 8, 3.6), ...q4(24, 0, 2.4, 9, 5), ...q4(0, 27, 7, 2.4, 1.4), ...q4(3.2, 5.2, 1.5, 1.5, 1.3)], p: [...pad4(14, 13, 13.4, 5.6), { x: 0, z: 0, p: 17, dx: 0, dz: 0 }] },
     corona: { n: 'CORONA', b: [{ x: 0, z: 0, w: 11, d: 11, h: 4 }, ...rot4(9.9, 0, 9, 2.6, .5, { y0: 3.6 }), ...rot4(17, 0, 5.5, 5.5, 4.2), ...q4(15, 15, 2.6, 2.6, 9), ...rot4(27, 9, 1.6, 6, 1.5), ...rot4(27, -9, 1.6, 6, 3)], p: [...pad4(24, 0, 14.6, -7), ...q4(9.5, 9.5).map(p => ({ x: p.x, z: p.z, p: 14.4, dx: -p.x * .45, dz: -p.z * .45 }))] },
     fauces: { n: 'FAUCES', b: [...[...Array(14)].map((_, i) => { const a = i / 14 * TAU * 1.5, r = 7 + i * 1.45; return { x: Math.cos(a) * r, z: Math.sin(a) * r, w: 3.6, d: 3.6, h: 1.2 + (i % 7) * 1.1 }; }), { x: 0, z: 0, w: 4, d: 4, h: 10 }, ...rot4(29, 0, 2, 7, 3)], p: pad4(-14, 14, 15, 0) },
-    altar: { n: 'ALTAR', b: [{ x: 0, z: 0, w: 14, d: 14, h: .5, walk: 1 }, ...[0, 1, 2, 3, 4, 5].map(i => ({ x: Math.cos(i * TAU / 6 + .3) * 18, z: Math.sin(i * TAU / 6 + .3) * 18, w: 3.4, d: 3.4, h: 6.5 })), ...rot4(28, 0, 5, 7, 2.4)], p: pad4(21.5, 9, 12, 0) }
+    altar: { n: 'ALTAR', b: [{ x: 0, z: 0, w: 14, d: 14, h: .5, walk: 1 }, ...[0, 1, 2, 3, 4, 5].map(i => ({ x: Math.cos(i * TAU / 6 + .3) * 18, z: Math.sin(i * TAU / 6 + .3) * 18, w: 3.4, d: 3.4, h: 6.5 })), ...rot4(28, 0, 5, 7, 2.4)], p: pad4(21.5, 9, 12, 0) },
+    fundicion: { n: 'FUNDICIÓN', b: [{ x: 0, z: 0, w: 9, d: 9, h: .5, walk: 1 }, { x: -21, z: -11, w: 1.5, d: 1.5, h: 3 }, { x: 21, z: -11, w: 1.5, d: 1.5, h: 3 }, { x: 0, z: 24, w: 1.5, d: 1.5, h: 3 }, ...q4(11, 11, 3.4, 3.4, 2.6), ...q4(0, 17, 9, 1.8, 1.3), ...q4(14.5, 0, 1.8, 6, 1.3), ...q4(24, 9, 5, 5, 3.4), ...q4(11, 25, 4, 4, 4.6)], p: [{ x: -14, z: 21, p: 14, dx: 0, dz: -3 }, { x: 14, z: 21, p: 14, dx: 0, dz: -3 }, { x: 0, z: -29, p: 14, dx: 0, dz: 9 }] },
+    /* la misma sala despejada para pelear con El Fundidor */
+    horno: { n: 'EL HORNO', b: [{ x: 0, z: 0, w: 9, d: 9, h: .5, walk: 1 }, { x: -21, z: -11, w: 1.5, d: 1.5, h: 3 }, { x: 21, z: -11, w: 1.5, d: 1.5, h: 3 }, { x: 0, z: 24, w: 1.5, d: 1.5, h: 3 }, ...q4(13, 13, 2.4, 2.4, 3.2), ...q4(25, 6, 4, 4, 2.4), ...q4(11, 26, 4, 3, 3)], p: [{ x: 0, z: -26, p: 14, dx: 0, dz: 8 }, { x: 23, z: 17, p: 14, dx: -6, dz: -4 }, { x: -23, z: 17, p: 14, dx: 6, dz: -4 }] },
+    /* portales al frente, muñecos a la izquierda, trofeos a la derecha y un balcón atrás */
+    lobby: { n: 'LOBBY', b: [{ x: -7, z: -18, w: 8, d: 8, h: .35, walk: 1 }, { x: 9, z: -18, w: 8, d: 8, h: .35, walk: 1 }, { x: -30, z: 0, w: 1.4, d: 18, h: 5 }, { x: 27, z: 0, w: 1.2, d: 20, h: 5.6 }, { x: 1, z: -12, w: 1, d: 1, h: 1.1 }, { x: 9, z: 5, w: 1, d: 1, h: 1.1 }, ...q4(19, 0, 6, 6, 4).map(b => ({ ...b, z: 19 })), { x: 0, z: 21, w: 32, d: 2.4, h: .6, y0: 3.4 }], p: [-1, 1].map(s => ({ x: s * 14, z: 14, p: 14.6, dx: s * 5, dz: 5 })) }
   };
   const block = (x, z) => ({ i: clamp((x + HALF) / G | 0, 0, N - 1), j: clamp((z + HALF) / G | 0, 0, N - 1) });
   W.top = b => (b.y0 || 0) + b.h + b.off; W.bot = b => (b.y0 || 0) + b.off;
@@ -26,16 +31,17 @@ const World = (() => {
     W.block.fill(0); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + .5) * G - HALF, z = (j + .5) * G - HALF; if (Math.hypot(x, z) > ARENA - .4) { W.block[j * N + i] = 1; continue; } for (const b of W.blocks) if (!b.walk && b.y0 < 2 && Math.abs(x - b.x) < b.w / 2 + .75 && Math.abs(z - b.z) < b.d / 2 + .75) W.block[j * N + i] = 1; }
   };
   const Q = new Int16Array(N * N);
-  W.flow = L => {
-    const D = W.dist; D.fill(9999); let h = 0, t = 0; for (const p of L) { let { i, j } = block(p.x, p.z);
+  W.distN = new Int16Array(N * N); /* segundo mapa: camino al núcleo de La Fundición */
+  W.flow = (L, D = W.dist) => {
+    D.fill(9999); let h = 0, t = 0; for (const p of L) { let { i, j } = block(p.x, p.z);
     if (W.block[j * N + i]) { let best = 1e9, bi = i, bj = j; for (let b = -6; b <= 6; b++) for (let a = -6; a <= 6; a++) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= N || y >= N || W.block[y * N + x]) continue; const d = a * a + b * b; if (d < best) { best = d; bi = x; bj = y; } } i = bi; j = bj; }
     if (D[j * N + i]) { Q[t++] = j * N + i; D[j * N + i] = 0; } }
     while (h < t) { const c = Q[h++], x = c % N, y = c / N | 0, d = D[c] + 1; if (x > 0 && !W.block[c - 1] && D[c - 1] > d) { D[c - 1] = d; Q[t++] = c - 1; } if (x < N - 1 && !W.block[c + 1] && D[c + 1] > d) { D[c + 1] = d; Q[t++] = c + 1; } if (y > 0 && !W.block[c - N] && D[c - N] > d) { D[c - N] = d; Q[t++] = c - N; } if (y < N - 1 && !W.block[c + N] && D[c + N] > d) { D[c + N] = d; Q[t++] = c + N; } }
   };
   /* dirección para llegar al jugador esquivando obstáculos */
-  W.dir = (x, z) => {
-    const { i, j } = block(x, z); let best = W.dist[j * N + i], bx = 0, bz = 0; if (best === 0) return null;
-    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= N || v >= N || W.block[v * N + u]) continue; if (a && b && (W.block[j * N + u] || W.block[v * N + i])) continue; const d = W.dist[v * N + u] + (a && b ? .4 : 0); if (d < best) { best = d; bx = a; bz = b; } }
+  W.dir = (x, z, D = W.dist) => {
+    const { i, j } = block(x, z); let best = D[j * N + i], bx = 0, bz = 0; if (best === 0) return null;
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= N || v >= N || W.block[v * N + u]) continue; if (a && b && (W.block[j * N + u] || W.block[v * N + i])) continue; const d = D[v * N + u] + (a && b ? .4 : 0); if (d < best) { best = d; bx = a; bz = b; } }
     if (!bx && !bz) return null; const tx = (i + bx + .5) * G - HALF - x, tz = (j + bz + .5) * G - HALF - z, l = Math.hypot(tx, tz) || 1; return [tx / l, tz / l];
   };
   W.free = (x, z) => { const { i, j } = block(x, z); return !W.block[j * N + i]; };

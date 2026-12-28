@@ -17,16 +17,18 @@ function hurt(e, d, o = {}) {
   let crit = false; const pc = o.pc ?? 1; if (o.weak) d *= 1.7 * st.head; if ((gun || o.src === 'drone') && Math.random() < st.crit) { crit = true; d *= st.critM; }
   if (e.chill > 0 && o.weak) d *= 1.2;
   e.hp -= d; S.dmgOut += d; e.flash = Math.min(.8, (e.flash || 0) + (e.boss ? .12 : .4)); e.last = { x: (o.dx || 0), z: (o.dz || 0) };
+  if (gun && e.k === 'fundidor' && !(e.sof > 0)) { Snd.play('clank', e, .35, .09); if (Math.random() < .3) FX.burst(x, y, z, 3, COL.yel, 6, .04, .2, 8, 3); }
   if (gun && o.weak) Logros.debil();
   if (gun) { S.hit = .14; S.hitK = o.weak || crit ? 1 : 0; Snd.play(o.weak || crit ? 'crit' : 'hit', null, .55, .035); if (o.knock && !e.boss) { const k = o.knock / (1 + e.hpm / 90); knock(e, o.dx * k, o.dz * k); } }
   if (!P.over) P.ult = Math.min(1, P.ult + d / (2300 + S.wave * 340) * st.ult);
-  if (!o.quiet) { if (e.num && e.num.t < .13 && !crit && FX.nums.includes(e.num)) { e.num.v += d; e.num.t = Math.min(e.num.t, .02); if (o.weak) e.num.cls = 'wk'; } else { FX.num(x, y, z, d, crit ? 'cr' : o.weak ? 'wk' : o.src === 'burn' ? 'bn' : ''); if (!crit) e.num = FX.nums[FX.nums.length - 1]; } }
+  if (!o.quiet) { if (e.num && e.num.t < .13 && !crit && FX.nums.includes(e.num)) { e.num.v += d; e.num.t = Math.min(e.num.t, .02); if (o.weak) e.num.cls = 'wk'; } else { FX.num(x, y, z, d, crit ? 'cr' : o.weak ? 'wk' : o.src === 'burn' ? 'bn' : e.k === 'fundidor' && !(e.sof > 0) ? 'blk' : ''); if (!crit) e.num = FX.nums[FX.nums.length - 1]; } }
   if (gun) {
     if (Math.random() < st.burn * pc) { e.burn = 3; e.bby = Net.me; Net.flag(e, 1); if (P.syn.burnchill && e.chill > 0) { e.chill = 0; e.burn = 0; Net.flag(e, 4); later(.02, () => explode(...aimAt(e), 4.2, 90, 0, COL.ice)); } }
     if (Math.random() < st.chill * pc) { if (e.chill <= 0) Snd.play('freeze', e, .5, .1); e.chill = 2.6; Net.flag(e, 2); }
     if (Math.random() < st.shock * pc || (crit && P.syn.shockcrit && Math.random() < .3 + pc)) chain(e, 34, 3);
   }
   if (st.exec && !e.boss && e.hp < e.hpm * .12 * st.exec) { e.hp = 0; if (Net.guest) d = 1e6; }
+  if (e.mun) return d; /* muñeco del lobby: aguanta todo */
   if (Net.guest) { Net.hit(e, d, o); e.hp = Math.max(1, e.hp); return d; }
   if (e.hp <= 0) die(e, o); return d;
 }
@@ -73,7 +75,7 @@ function explode(x, y, z, r, dmg, team, col = COL.amb, o = {}) {
   FX.boom(x, y, z, r, col);
   if (team === 0) { if (Net.on) Net.fx(['x', +x.toFixed(1), +y.toFixed(1), +z.toFixed(1), +r.toFixed(1), Math.max(0, Object.values(COL).indexOf(col))]); for (const e of E.slice()) { if (!alive(e)) continue; let b = 1e9; for (const s of e.hs) b = Math.min(b, hypot3(s[0] - x, s[1] - y, s[2] - z) - s[3]); if (b < r) { const c = aimAt(e), l = Math.hypot(c[0] - x, c[2] - z) || 1; hurt(e, dmg * (1 - .55 * clamp(b / r, 0, 1)), { src: 'boom', dx: undefined }); if (!e.boss) { const k = 13 * (1 - Math.max(0, b) / r) / (1 + e.hpm / 160); knock(e, (c[0] - x) / l * k, (c[2] - z) / l * k); } } }
     const d = hypot3(P.x - x, P.y + .9 - y, P.z - z); if (d < r && o.self !== false && !P.down) { const k = (1 - d / r) * 15; P.vx += (P.x - x) / (d + .3) * k; P.vz += (P.z - z) / (d + .3) * k; P.vy = Math.max(P.vy, k * .95); P.ground = false; } }
-  else { const d = Math.max(0, hypot3(P.x - x, P.y + .9 - y, P.z - z) - .4); if (d < r) hurtP(dmg * (1 - .5 * d / r), x, z); if (o.ff && !Net.guest) for (const e of E.slice()) if (alive(e) && !e.boss && e !== o.ff && inRange(e, x, y, z) < r) hurt(e, 70, { src: 'boom' }); }
+  else { if (!Net.guest) Mision.onda(x, y, z, r, dmg); const d = Math.max(0, hypot3(P.x - x, P.y + .9 - y, P.z - z) - .4); if (d < r) hurtP(dmg * (1 - .5 * d / r), x, z); if (o.ff && !Net.guest) for (const e of E.slice()) if (alive(e) && !e.boss && e !== o.ff && inRange(e, x, y, z) < r) hurt(e, 70, { src: 'boom' }); }
 }
 const foeBoom = (x, y, z, r, dmg, col, o) => { if (Net.host) Net.ev(['x', x, y, z, r, dmg, Math.max(0, Object.values(COL).indexOf(col))]); explode(x, y, z, r, dmg, 1, col, o); };
 const racha = () => { S.combo = Math.max(0, S.combo - 3); S.rank = 0; while (S.rank < RANKS.length - 1 && S.combo >= RANKS[S.rank + 1].at) S.rank++; };
@@ -101,6 +103,7 @@ function updShots(dtP, dtW) {
       const h = dt / st; s.x += s.vx * h; s.y += s.vy * h; s.z += s.vz * h;
       if (!s.ghost && World.inside(s.x, s.y, s.z, s.lob ? .05 : s.r * .4)) { if (s.bounce > 0) { s.bounce--; s.x -= s.vx * h; s.y -= s.vy * h; s.z -= s.vz * h; const w = World.ray(s.x, s.y, s.z, ...(l => [s.vx / l, s.vy / l, s.vz / l])(hypot3(s.vx, s.vy, s.vz) || 1), 2); const n = w.n || [0, 1, 0], v = s.vx * n[0] + s.vy * n[1] + s.vz * n[2]; s.vx = (s.vx - 2 * v * n[0]) * .6; s.vy = (s.vy - 2 * v * n[1]) * .6; s.vz = (s.vz - 2 * v * n[2]) * .6; } else { dead = true; boom = true; } }
       if (s.team === 0) { if (!s.orb) for (const e of E) { if (!alive(e)) continue; for (const q of e.hs) if (hypot3(q[0] - s.x, q[1] - s.y, q[2] - s.z) < q[3] + s.r) { dead = boom = true; const l = hypot3(s.vx, s.vy, s.vz) || 1; s.direct = e; if (!s.vis) hurt(e, s.dmg, { x: s.x, y: s.y, z: s.z, dx: s.vx / l, dy: s.vy / l, dz: s.vz / l, src: 'gun', weak: q[4], part: q[5] }); break; } if (dead) break; } }
+      else if (!s.lob && Mision.choca(s)) { dead = true; if (!s.splash) Mision.golpe(s.dmg); else boom = true; }
       else if (!s.lob) { const cy = clamp(s.y, P.y + .3, P.y + 1.55); if (hypot3(s.x - P.x, s.y - cy, s.z - P.z) < s.r * .75 + .34) { if (P.inv <= 0 || P.dashT <= 0) dead = boom = true; if (!s.splash) hurtP(s.dmg, s.x - s.vx, s.z - s.vz); } }
       if (Math.hypot(s.x, s.z) > 60 || s.y < -20 || s.y > 70) dead = true;
     }

@@ -98,3 +98,55 @@ function bossDeath(e) {
   S.slowT = 1.6; Snd.play('roar', e, 1); FX.shake(.8); R.post.flash = .6; P.inv = 3.5; const c = aimAt(e); let nx = 0; e.app = 1;
   Dying.push({ e, t: 0, upd(dt) { nx -= dt; e.flash = .3 + .3 * Math.sin(this.t * 40); if (nx <= 0) { nx = .17; const s = pick(e.hs); FX.boom(s[0] + rnd(-1, 1), s[1] + rnd(-1, 1), s[2] + rnd(-1, 1), 3, pick([COL.amb, FOES[e.k].eye])); } if (this.t < 2.6) return false; const cap = []; R.capture(cap); R.fx(); drawFoe(e, true); R.capture(null); FX.shatter(cap, c[0], c[1], c[2], 2.4); FX.boom(c[0], c[1], c[2], 12, FOES[e.k].eye); FX.boom(c[0], c[1] + 1, c[2], 8, COL.wht); R.post.flash = 1; FX.shake(1); S.slowT = .5; for (let i = 0; i < 7; i++) { drop('hp', c[0], 3, c[2], 15); drop('ammo', c[0], 3, c[2], .2); } return true; } });
 }
+/* El Fundidor, jefe de La Fundición: su armadura fría casi no deja pasar daño; al pisar piso ardiente se ablanda unos segundos */
+FOES.fundidor.eye = [1, .36, .05]; const FRIA = .1;
+BOSS.fundidor = {
+  init(e) { e.ph = 1; e.y = 0; e.born = 1.6; e.cd = 1.8; e.up = 0; e.legs = 0; e.heat = 0; e.sof = 0; e.armor = FRIA; e.brazo = 0; e.caido = 0; },
+  upd(e, dt) {
+    phaseCheck(e); const dx = Tg.x - e.x, dz = Tg.z - e.z, d = Math.hypot(dx, dz) || 1, ya = yawTo(dx, dz), p = e.ph, corre = e.st === 'embiste' && e.at > .95; e.cd -= dt; e.at += dt; e.va = Tg.id || 0; let sp = 0;
+    /* armadura */
+    const z = Mision.calor.find(c => c.w <= 0 && Math.hypot(c.x - e.x, c.z - e.z) < c.r + .8);
+    if (e.sof > 0) { e.sof -= dt; if (e.sof <= 0) { e.sof = 0; e.heat = 0; } }
+    else if (z) { e.heat = Math.min(1, e.heat + dt * (corre ? 5 : .95)); if (e.heat >= 1) { e.sof = 9.5 - p * .5; e.st = 'aturde'; e.at = 0; Net.ev(['ml', +e.x.toFixed(2), +e.z.toFixed(2)]); Mision.ablanda(e.x, e.z); } }
+    else e.heat = Math.max(0, e.heat - dt * .07);
+    e.armor = e.sof > 0 ? 1 : FRIA; const done = t => { e.st = ''; e.cd = t * (1.2 - p * .15); };
+    if (!e.st) { e.yaw = turnTo(e.yaw, ya, 2.4 * dt); if (d > 4.2) sp = FOES.fundidor.spd * (1 + p * .12); if (e.cd <= 0) nextAtk(e, d < 6 ? ['martillo', 'embiste', 'martillo'] : p === 1 ? ['embiste', 'escupe', 'embiste', 'martillo'] : ['embiste', 'escupe', 'sum', 'embiste', 'martillo']); }
+    switch (e.st) {
+      case 'embiste': if (e.at < .7) e.yaw = turnTo(e.yaw, ya, 6 * dt); if (!e.n) { e.n = 1; Snd.play('charge', e, 1); } if (corre) { sp = 0; e.x -= Math.sin(e.yaw) * 19 * dt; e.z -= Math.cos(e.yaw) * 19 * dt; e.legs += 19 * dt; if (Math.random() < dt * 30) FX.smoke(e.x, .4, e.z, 1, 1.6, .7, .6); if (e.bump || e.at > 2.15) { if (e.bump) { FX.shake(.5, e.x, 0, e.z); Snd.play('thud', e, 1); } done(1.7); } } break;
+      case 'martillo': if (e.at < .75) { e.yaw = turnTo(e.yaw, ya, 3 * dt); if (d > 4) sp = 3; } if (e.at > .85 && !e.n) { e.n = 1; const x = e.x - Math.sin(e.yaw) * 3.6, zz = e.z - Math.cos(e.yaw) * 3.6; foeBoom(x, .6, zz, 4.6, 24, COL.amb); addWave({ x, z: zz, r: 1.5, sp: 14 + p * 2, max: 26, dmg: 12, col: COL.amb }); Snd.play('thud', e, 1.2); FX.shake(.5, x, 0, zz); } if (e.at > 1.6) done(1.5); break;
+      case 'escupe': e.yaw = turnTo(e.yaw, ya, 2 * dt); e.k1 -= dt; if (e.at > .6 && e.k1 <= 0 && e.n < 2 + p) { e.k1 = .38; const q = e.n ? 6 : .5, c = [clamp(Tg.x + Tg.vx * .6 + rnd(-q, q), -21, 21), clamp(Tg.z + Tg.vz * .6 + rnd(-q, q), -21, 21)]; lob(e.x - Math.sin(e.yaw) * 2, 4.4, e.z - Math.cos(e.yaw) * 2, ...c, 1.3, 12, 2.8, FOES.fundidor.eye); if (e.n < 3) Mision.pon(...c, 3.1, 1.3, 6); e.n++; e.rec = 1; Snd.play('meteoro', e, .7); } if (e.at > .9 + (2 + p) * .38) done(1.6); break;
+      case 'sum': if (!e.n) { e.n = 1; summon(['rastrero', 'rastrero', 'dron', 'bola'], p); Snd.play('roar', e, .6); } if (e.at > 1) done(1.2); break;
+      case 'aturde': if (e.at > 1.9) done(1); break;
+    }
+    if (sp) { e.x += dx / d * sp * dt; e.z += dz / d * sp * dt; e.legs += sp * dt; }
+    const l = Math.hypot(e.x, e.z) || 1; if (l < 4) { e.x = (e.x || .01) * 4 / l; e.z *= 4 / l; } e.bump = World.push(e, 1.7, 5, .62); if (l > 21) { e.x *= 21 / l; e.z *= 21 / l; e.bump = true; }
+    if (e.bump && !e.st) { const k = e.side * 3 * dt / d; e.x += dz * k; e.z -= dx * k; if (Math.random() < dt * .3) e.side *= -1; }
+    this.pose(e); this.local(e, dt);
+  },
+  local(e, dt) {
+    e.brazo = damp(e.brazo || 0, e.st === 'martillo' ? e.at < .8 ? 1 : -1 : 0, e.at > .8 ? 26 : 8, dt); e.caido = damp(e.caido || 0, e.st === 'aturde' ? 1 : 0, 7, dt);
+    if (e.sof > 0 && Math.random() < dt * 26) FX.p(e.x + rnd(-1.4, 1.4), rnd(1.5, 5), e.z + rnd(-1.4, 1.4), 0, rnd(-3, 1), 0, .6, .14, FOES.fundidor.eye, 2.4, 6);
+    const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz) || 1; if (d > 2.7 || P.y > 5) return; const c = e.st === 'embiste' && e.at > .95; P.x = e.x + dx / d * 2.7; P.z = e.z + dz / d * 2.7; if (P.inv <= 0) { hurtP(c ? 26 : 8, e.x, e.z); P.inv = Math.max(P.inv, .8); if (c) pushP(dx / d * 20, 7, dz / d * 20); }
+  },
+  pose(e) {
+    const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw), y = 3.4 - (e.caido || 0) * .9, s = e.sof > 0 ? 1 : 0;
+    e.hs = [[e.x, y, e.z, 1.35], [e.x, y - 1.7, e.z, .95], [e.x + fx * .3, y + 1.75, e.z + fz * .3, .62], [e.x + fx * 1.15, y - .1, e.z + fz * 1.15, .82, s]]; for (const k of [-1, 1]) e.hs.push([e.x - fz * k * 1.75, y + .5, e.z + fx * k * 1.75, .8]); e.aim = () => [e.x + fx * .9, y, e.z + fz * .9];
+  },
+  draw(e, mt, gl) {
+    const M = R.mesh, ey = FOES.fundidor.eye, so = e.sof > 0, fin = so && e.sof < 2 ? .55 + .45 * Math.sin(e.t * 22) : 1, h = so ? fin : (e.heat || 0) * .5, BL = [1, .82, .5], K = e.caido || 0, hy = 2.15 - K * .75, F = FR.make(null, e.x, 0, e.z, 0, e.yaw, 0), cor = e.st === 'embiste', B = FR.make(F, 0, hy + 1.25, 0, cor ? e.at > .95 ? -.5 : .16 : -.3 * K, 0, Math.sin(e.legs * .8) * .04);
+    /* las placas se dibujan como metal, o al rojo cuando está blando */
+    const pl = (m, f, x, y, z, a, b, c, col, g, ...r) => { mt(g ?? .62); R.put(m, f, x, y, z, a, b, c, h > .02 ? [col[0] + (.9 - col[0]) * h, col[1] * (1 - h * .4), col[2] * (1 - h * .8)] : col, 0, ...r); if (h > .06) { R.layer(1); R.mat(7); R.put(m, f, x, y, z, a * 1.01, b * 1.01, c * 1.01, [1, .13 + .1 * h, .01], h * .34, ...r); R.layer(0); } };
+    for (const s of [-1, 1]) { const sw = Math.sin(e.legs * .8 + (s > 0 ? Math.PI : 0)) * .8 * (e.st && !cor ? .2 : 1), hp = [s * .75, hy, 0], kn = [s * 1.05, hy * .58, -.55 + sw * .5], ft = [s * 1.05, .28 + Math.max(0, -sw) * .3, sw]; mt(.5); R.limb(M.box, F, hp, kn, .72, MD); R.limb(M.taper, F, kn, ft, .8, DK); pl(M.box, F, ft[0], ft[1] - .05, ft[2] - .2, .95, .46, 1.5, LT); pl(M.box, F, kn[0], kn[1], kn[2] - .32, .8, .8, .35, LT); }
+    mt(.5); R.put(M.hex, B, 0, -1.15, 0, 1.9, .7, 1.6, DK, 0); pl(M.hex, B, 0, .1, 0, 2.9, 2.1, 2.3, FOES.fundidor.c); pl(M.taper, B, 0, 1.2, .05, 2.5, .7, 2, LT);
+    /* horno del pecho: es el punto débil cuando está blando */
+    gl(); const u = 1.6 + Math.sin(e.t * 5) * .35; R.put(M.ball, B, 0, -.05, -1.02, so ? 1.45 : 1.05, so ? 1.45 : 1.05, .7, so ? BL : ey, so ? 3.4 : u); if (!so) { mt(.7); for (let i = -1; i < 2; i++) R.put(M.box, B, i * .34, -.05, -1.36, .12, 1.25, .12, DK, 0); } mt(.7); R.put(M.fat, B, 0, -.05, -1.12, 1.75, 1.3, 1.75, MD, 0, Math.PI / 2);
+    for (const s of [-1, 1]) { mt(.6); R.put(M.taper, B, s * .7, 1.5, .95, .55, 2, .55, DK, 0, .25); gl(); R.put(M.ball, B, s * .7, 2.5, 1.2, .36, .3 + .2 * Math.sin(e.t * 13 + s), .36, ey, 2.2); pl(M.ball, B, s * 1.75, .95, 0, 1.5, 1.25, 1.5, LT); }
+    /* cabeza con careta de soldador */
+    const H = FR.make(B, 0, 1.95, -.35, 0, Math.sin(e.t * .9) * .15, 0); pl(M.hex, H, 0, 0, 0, 1, .95, 1, MD); pl(M.box, H, 0, -.02, -.45, .92, .95, .3, LT); gl(); R.put(M.box, H, 0, .12, -.62, .62, .15, .06, so ? BL : ey, 4);
+    /* brazo derecho: martillo; izquierdo: cañón */
+    const b = e.brazo || 0, v = (i, a, c, g) => a[i] + (b > 0 ? (c[i] - a[i]) * b : (g[i] - a[i]) * -b), P3 = (a, c, g) => [v(0, a, c, g), v(1, a, c, g), v(2, a, c, g)], el = P3([2.25, -.2, -.1], [2.2, 1.9, .4], [1.7, -.1, -1.4]), ha = P3([2.1, -1.1, -1.1], [1.5, 3, .2], [.9, -1.3, -2.4]), ca = P3([2.1, -1.5, -2.6], [1, 4, 1.6], [.4, -2.7, -3.6]);
+    mt(.55); R.limb(M.box, B, [1.75, .8, 0], el, .62, MD); R.limb(M.taper, B, el, ha, .66, DK); R.limb(M.oct, B, ha, ca, .2, LT); pl(M.box, B, ...ca, 1.15, 1.15, 1.7, MD, .7, 0, 0, b * .4); gl(); R.put(M.box, B, ...ca, 1.2, .16, 1.75, ey, 2, 0, 0, b * .4);
+    const q = (e.rec || 0) * .5, sube = e.st === 'escupe' ? .7 : -.35; mt(.55); R.limb(M.box, B, [-1.75, .8, 0], [-2.2, -.15, -.2], .62, MD); R.limb(M.oct, B, [-2.2, -.15, -.2 + q], [-1.9, -.15 + sube, -2.1 + q], .85, DK); gl(); R.put(M.ball, B, -1.9, -.15 + sube, -2.15 + q, .62, .62, .3, ey, e.st === 'escupe' ? 4 : 1.8);
+    const o = FR.pt(B, 0, 0, -1.8); R.light(...o, so ? 17 : 10, 5 * (.5 + h), 1.6 * (.4 + h), .3 * (.5 + h));
+  }
+};

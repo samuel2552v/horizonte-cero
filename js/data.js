@@ -25,7 +25,8 @@ const FOES = {
   esquirla: { n: 'Esquirla', hp: 26, r: .5, h: .9, spd: 9, sc: 40, cost: 9, w: 99, wt: 0, fly: 1.8, dmg: 8, c: [.05, .3, .25] },
   coloso: { n: 'EL COLOSO', sub: 'Salta sus ondas. Su núcleo es el punto débil.', boss: 1, hp: 8500, r: 2.6, h: 7.4, spd: 2.6, sc: 6000, dmg: 20, c: [.2, .17, .17] },
   serpiente: { n: 'LA DEVORADORA', sub: 'La cabeza recibe todo el daño. El cuerpo, la mitad.', boss: 1, hp: 21000, r: 1.6, h: 3, spd: 14, sc: 12000, fly: 8, dmg: 20, c: [.07, .19, .2] },
-  eclipse: { n: 'EL ECLIPSE', sub: 'Rompe sus escudos orbitales y aléjate cuando te atraiga.', boss: 1, hp: 36000, r: 2.6, h: 5, spd: 4, sc: 25000, fly: 9, dmg: 20, c: [.12, .06, .12] }
+  eclipse: { n: 'EL ECLIPSE', sub: 'Rompe sus escudos orbitales y aléjate cuando te atraiga.', boss: 1, hp: 36000, r: 2.6, h: 5, spd: 4, sc: 25000, fly: 9, dmg: 20, c: [.12, .06, .12] },
+  fundidor: { n: 'EL FUNDIDOR', sub: 'Haz que pise el piso rojo para ablandar su armadura', boss: 1, hp: 9000, r: 2, h: 6, spd: 4, sc: 8000, dmg: 26, c: [.15, .13, .13] }
 };
 
 const RAR = [{ n: 'COMÚN', c: '#b9c3cf', w: 60 }, { n: 'RARA', c: '#4cc2ff', w: 29 }, { n: 'ÉPICA', c: '#c77dff', w: 9 }, { n: 'LEGENDARIA', c: '#ffb13d', w: 2.4 }];

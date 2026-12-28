@@ -19,7 +19,7 @@ const Tac = (() => {
     for (const c of e.changedTouches) {
       const b = c.target.closest && c.target.closest('[data-t]'); let t = b ? b.dataset.t : ''; if (t === 'p') { T.suelta(); return pause(); } if (t[0] === 'w') { setGun(+t[1]); continue; }
       if (!t) t = c.clientX < innerWidth * .42 && !tiene('pal') ? 'pal' : 'mira'; const d = { t, x: c.clientX, y: c.clientY, ox: c.clientX, oy: c.clientY, b }; dedos.set(c.identifier, d); if (b) b.classList.add('pre');
-      if (t === 'pal') { $('#pal').classList.add('viva'); palanca(d, d.x, d.y); } else if (t === 'salto') Input.hit.Space = true; else if (t === 'imp') Input.hit.ShiftLeft = true; else if (t === 'e') Input.hit.KeyE = true; else if (t === 'q') Input.hit.KeyQ = true; else if (t === 'alt') Input.bHit[2] = true;
+      if (t === 'pal') { $('#pal').classList.add('viva'); palanca(d, d.x, d.y); } else if (t === 'salto') Input.hit.Space = true; else if (t === 'imp') Input.hit.ShiftLeft = true; else if (t === 'e') Input.hit.KeyE = true; else if (t === 'q') Input.hit.KeyQ = true; else if (t === 'alt') Input.bHit[2] = true; else if (t === 'usar') Input.hit.KeyF = true;
     }
   }
   function mueve(e) {
