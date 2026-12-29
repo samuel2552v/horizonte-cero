@@ -18,7 +18,7 @@ function hurt(e, d, o = {}) {
   if (e.chill > 0 && o.weak) d *= 1.2;
   e.hp -= d; S.dmgOut += d; e.flash = Math.min(.8, (e.flash || 0) + (e.boss ? .12 : .4)); e.last = { x: (o.dx || 0), z: (o.dz || 0) };
   if (gun && e.k === 'fundidor' && !(e.sof > 0)) { Snd.play('clank', e, .35, .09); if (Math.random() < .3) FX.burst(x, y, z, 3, COL.yel, 6, .04, .2, 8, 3); }
-  if (gun && o.weak) Logros.debil();
+  if (gun && o.weak && e.k !== 'caja') Logros.debil();
   if (gun) { S.hit = .14; S.hitK = o.weak || crit ? 1 : 0; Snd.play(o.weak || crit ? 'crit' : 'hit', null, .55, .035); if (o.knock && !e.boss) { const k = o.knock / (1 + e.hpm / 90); knock(e, o.dx * k, o.dz * k); } }
   if (!P.over) P.ult = Math.min(1, P.ult + d / (2300 + S.wave * 340) * st.ult);
   if (!o.quiet) { if (e.num && e.num.t < .13 && !crit && FX.nums.includes(e.num)) { e.num.v += d; e.num.t = Math.min(e.num.t, .02); if (o.weak) e.num.cls = 'wk'; } else { FX.num(x, y, z, d, crit ? 'cr' : o.weak ? 'wk' : o.src === 'burn' ? 'bn' : e.k === 'fundidor' && !(e.sof > 0) ? 'blk' : ''); if (!crit) e.num = FX.nums[FX.nums.length - 1]; } }

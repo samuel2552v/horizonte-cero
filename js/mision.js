@@ -1,7 +1,15 @@
 'use strict';
 /* La Fundición: encender tres válvulas y defender el núcleo mientras carga.
    Quien crea la sala lleva el avance, los enemigos y la vida del núcleo; los demás reciben el estado cuatro veces por segundo. */
-const Mision = (() => {
+/* piezas que comparten todas las misiones: marcador que apunta a un lugar y barrida de enemigos */
+const marcaMis = (c, W, H) => { const chico = H < 480 ? .8 : 1; return (x, y, z, t, col) => {
+      const p = R.project(x, y, z), d = Math.round(Math.hypot(x - P.x, z - P.z)); if (d < 6) return; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#000c'; c.fillStyle = col; let X, Y;
+      if (p && p.w > .3 && p.x > 50 && p.x < W - 50 && p.y > 0 && p.y < H - 40) { X = p.x; Y = Math.max(p.y, H * (Mision.techo || .15)); if (UI.hablando() && Math.abs(X - W / 2) < W * .32) Y = Math.max(Y, H * .23 + 105 * chico); }
+      else { const a = angDiff(P.yaw, yawTo(x - P.x, z - P.z)); X = W / 2 - Math.sin(a) * W * .37; Y = H / 2 - Math.cos(a) * H * .27; c.save(); c.translate(X, Y); c.rotate(-a); c.beginPath(); c.moveTo(0, -13); c.lineTo(9, 5); c.lineTo(-9, 5); c.fill(); c.restore(); Y += 24; }
+      c.font = `600 ${16 * chico}px Bahnschrift,"Segoe UI",sans-serif`; c.strokeText(`${t}, ${d} m`, X, Y); c.fillText(`${t}, ${d} m`, X, Y);
+}; };
+const limpiaMis = () => { for (const e of E.slice()) if (!e.dead && e.k !== 'caja') { e.minor = true; e.born = 0; if (!e.hs.length) sph(e); die(e, { src: 'boom' }); } };
+const Fundicion = (() => {
   const M = { tema: { sun: [1.9, .8, .4], ambU: [.17, .1, .09], ambD: [.12, .045, .02], acc: [1, .3, .05], acc2: [1, .72, .3], fog: [.05, .016, .008], disk: [1, .36, .12], neb: [.42, .13, .06] } };
   const nuc = M.nuc = { id: 9, x: 0, y: .5, z: 0, vx: 0, vy: 0, vz: 0, down: false, hp: 1, mhp: 1 }, VAL = [{ x: -21, z: -11 }, { x: 21, z: -11 }, { x: 0, z: 24 }], calor = M.calor = [], RADIO = 5, T_VAL = 32, T_NUC = 140, VIDA = 1100;
   /* un renglón por tramo: nivel (hace de oleada para vida y daño), tope de enemigos, segundos entre grupos y quiénes salen */
@@ -11,6 +19,7 @@ const Mision = (() => {
   ];
   const LAVA = [1, .3, .03], ORO = [1, .62, .16], ROJO = [1, .07, .01];
   let prog, tramo, carga, spT, calT, env, brutos, golpeT, aviso, giro, sucio;
+  M.foco = nuc; M.peso = () => 1; M.cargado = () => false; M.hecho = 'Válvula encendida'; M.saludo = ['LA FUNDICIÓN', 'Cuidado con el piso: avisa en naranja y luego quema'];
   M.on = () => S.mis === 'fundicion'; M.dbg = () => ({ tramo, prog: prog.map(v => +v.toFixed(2)), carga: +carga.toFixed(2), hp: Math.round(nuc.hp), calor: calor.length });
   M.limpio = () => !sucio; /* el núcleo nunca bajó de la mitad */
   const jefe = () => E.find(e => e.k === 'fundidor'), r2f = v => +v.toFixed(2);
@@ -55,10 +64,9 @@ const Mision = (() => {
     if (def && carga > .3 * (brutos + 1) && brutos < 2) { brutos++; nace('bruto'); }
     const K = Object.keys(T.k), s = K.reduce((a, k) => a + T.k[k], 0); for (let i = 0; i < n; i++) { let r = Math.random() * s, k = K[0]; for (const q of K) { r -= T.k[q]; if (r <= 0) { k = q; break; } } nace(k); }
   }
-  const limpia = () => { for (const e of E.slice()) if (!e.dead) { e.minor = true; e.born = 0; if (!e.hs.length) sph(e); die(e, { src: 'boom' }); } };
   const estado = () => Net.ev(['mi', tramo, ...prog.map(v => +v.toFixed(3)), Math.ceil(nuc.hp), +carga.toFixed(3), S.wave]);
   M.recibe = a => { tramo = clamp(a[1] | 0, 0, 4); for (let i = 0; i < 3; i++) prog[i] = clamp(+a[2 + i] || 0, 0, 1); const h = +a[5] || 0; if (h < nuc.hp) golpeT = .5; nuc.hp = h; carga = clamp(+a[6] || 0, 0, 1); S.wave = clamp(a[7] | 0, 1, 20); };
-  function acaba(i) { estado(); Net.ev(['mt', i]); limpia(); M.tramoFx(i); }
+  function acaba(i) { estado(); Net.ev(['mt', i]); limpiaMis(); M.tramoFx(i); }
   function pierde() { Net.ev(['mp']); Net.flush(); M.cayo(); }
 
   M.tick = dt => {
@@ -95,12 +103,7 @@ const Mision = (() => {
     return { t: S.phase === 'espera' ? 'ESPERANDO A LOS DEMÁS' : S.phase === 'inter' ? 'PREPÁRATE' : def ? 'DEFIENDE EL NÚCLEO' : 'ENCIENDE LAS VÁLVULAS', s: S.phase === 'espera' ? `Quedan ${Math.ceil(Net.pkT)} segundos para elegir` : def ? `Carga ${Math.floor(carga * 100)} %` : v >= 0 ? `Encendiendo, ${Math.floor(prog[v] * 100)} %` : `${n} de 3 encendidas`, a: def ? carga : v >= 0 ? prog[v] : n / 3, v: def ? nuc.hp / nuc.mhp : -1, g: golpeT > 0 };
   };
   M.letras = (c, W, H) => {
-    if (P.down) return; const chico = H < 480 ? .8 : 1, marca = (x, y, z, t, col) => {
-      const p = R.project(x, y, z), d = Math.round(Math.hypot(x - P.x, z - P.z)); if (d < 6) return; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#000c'; c.fillStyle = col; let X, Y;
-      if (p && p.w > .3 && p.x > 50 && p.x < W - 50 && p.y > 0 && p.y < H - 40) { X = p.x; Y = Math.max(p.y, H * .15); if (UI.hablando() && Math.abs(X - W / 2) < W * .32) Y = Math.max(Y, H * .23 + 105 * chico); }
-      else { const a = angDiff(P.yaw, yawTo(x - P.x, z - P.z)); X = W / 2 - Math.sin(a) * W * .37; Y = H / 2 - Math.cos(a) * H * .27; c.save(); c.translate(X, Y); c.rotate(-a); c.beginPath(); c.moveTo(0, -13); c.lineTo(9, 5); c.lineTo(-9, 5); c.fill(); c.restore(); Y += 24; }
-      c.font = `600 ${16 * chico}px Bahnschrift,"Segoe UI",sans-serif`; c.strokeText(`${t}, ${d} m`, X, Y); c.fillText(`${t}, ${d} m`, X, Y);
-    };
+    if (P.down) return; const chico = H < 480 ? .8 : 1, marca = marcaMis(c, W, H);
     if (tramo === 4) {
       const b = jefe(); if (!b || b.born > 0) return; const so = b.sof > 0, w = 92 * chico, p = R.project(b.x, 7, b.z); if (UI.hablando()) return; marca(b.x, 7.4, b.z, b.va === Net.me ? 'Va por ti' : 'Va por ' + (Net.peers.get(b.va) || { n: 'otro' }).n, b.va === Net.me ? '#ff6a5d' : '#d8d3c9');
       if (p && p.w > .3 && p.x > 50 && p.x < W - 50) { const y = clamp(p.y + 12, H * .19, H - 60); c.fillStyle = '#000a'; c.fillRect(p.x - w / 2 - 1, y - 1, w + 2, 9); c.fillStyle = so ? '#fff0c2' : '#ff7a1a'; c.fillRect(p.x - w / 2, y, w * (so ? clamp(b.sof / 9, 0, 1) : b.heat), 7); c.font = `600 ${14 * chico}px Bahnschrift,"Segoe UI",sans-serif`; const t = so ? '¡Blando! Al pecho' : 'Armadura fría'; c.fillStyle = so ? '#fff0c2' : '#c9c4ba'; c.strokeText(t, p.x, y + 24); c.fillText(t, p.x, y + 24); } return;
@@ -132,3 +135,5 @@ const Mision = (() => {
   };
   return M;
 })();
+/* la misión que se está jugando: el resto del juego solo habla con esta */
+let Mision = Fundicion;

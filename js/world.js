@@ -16,8 +16,12 @@ const World = (() => {
     fundicion: { n: 'FUNDICIÓN', b: [{ x: 0, z: 0, w: 9, d: 9, h: .5, walk: 1 }, { x: -21, z: -11, w: 1.5, d: 1.5, h: 3 }, { x: 21, z: -11, w: 1.5, d: 1.5, h: 3 }, { x: 0, z: 24, w: 1.5, d: 1.5, h: 3 }, ...q4(11, 11, 3.4, 3.4, 2.6), ...q4(0, 17, 9, 1.8, 1.3), ...q4(14.5, 0, 1.8, 6, 1.3), ...q4(24, 9, 5, 5, 3.4), ...q4(11, 25, 4, 4, 4.6)], p: [{ x: -14, z: 21, p: 14, dx: 0, dz: -3 }, { x: 14, z: 21, p: 14, dx: 0, dz: -3 }, { x: 0, z: -29, p: 14, dx: 0, dz: 9 }] },
     /* la misma sala despejada para pelear con El Fundidor */
     horno: { n: 'EL HORNO', b: [{ x: 0, z: 0, w: 9, d: 9, h: .5, walk: 1 }, { x: -21, z: -11, w: 1.5, d: 1.5, h: 3 }, { x: 21, z: -11, w: 1.5, d: 1.5, h: 3 }, { x: 0, z: 24, w: 1.5, d: 1.5, h: 3 }, ...q4(13, 13, 2.4, 2.4, 3.2), ...q4(25, 6, 4, 4, 2.4), ...q4(11, 26, 4, 3, 3)], p: [{ x: 0, z: -26, p: 14, dx: 0, dz: 8 }, { x: 23, z: 17, p: 14, dx: -6, dz: -4 }, { x: -23, z: 17, p: 14, dx: 6, dz: -4 }] },
+    /* El Asalto: tres cajas fuertes al fondo y el montacargas adelante */
+    asalto: { n: 'LA BÓVEDA', b: [{ x: 0, z: -28, w: 7.4, d: 5, h: 5.6 }, { x: -29, z: -6, w: 5, d: 7.4, h: 5.6 }, { x: 29, z: -6, w: 5, d: 7.4, h: 5.6 }, { x: 0, z: 0, w: 12, d: 3, h: 3.4 }, ...q4(13, 10, 2.6, 2.6, 6), ...q4(11, 0, 8, 1.6, 1.4).map(b => ({ ...b, z: 17 })), ...q4(19, 0, 1.6, 6, 1.4).map(b => ({ ...b, z: 3 })), ...q4(8, 0, 6, 1.6, 1.4).map(b => ({ ...b, z: -17 })), ...q4(26, 0, 6, 8, 3.4).map(b => ({ ...b, z: 15 }))], p: [{ x: -20, z: 19, p: 14, dx: -5, dz: -3 }, { x: 20, z: 19, p: 14, dx: 5, dz: -3 }, { x: 0, z: 7, p: 14, dx: 0, dz: -9 }] },
+    /* túnel de escape: cinco pasillos en zigzag con una puerta entre cada uno */
+    fuga: { n: 'EL TÚNEL', b: [...[[21, 19, 30], [-25, 7, 35], [25, -7, 35], [-21, -19, 30]].flatMap(([x, z, l], i) => [{ x: (x - 4 - l) / 2, z, w: x - 4 + l, d: 1.4, h: 6.5 }, { x: (x + 4 + l) / 2, z, w: l - x - 4, d: 1.4, h: 6.5 }, { x, z, w: 8, d: 1, h: 6, puerta: i }]), { x: 3, z: 25, w: 3, d: 2, h: 1.4 }, { x: 8, z: 11, w: 2, d: 3, h: 1.4 }, { x: -9, z: 15, w: 2, d: 3, h: 1.4 }, { x: -10, z: 2, w: 3, d: 2, h: 1.4 }, { x: 9, z: -2, w: 3, d: 2, h: 1.4 }, { x: 8, z: -15, w: 2, d: 3, h: 1.4 }, { x: -8, z: -11, w: 2, d: 3, h: 1.4 }, { x: -4, z: -26, w: 3, d: 2, h: 1.4 }], p: [] },
     /* portales al frente, muñecos a la izquierda, trofeos a la derecha y un balcón atrás */
-    lobby: { n: 'LOBBY', b: [{ x: -7, z: -18, w: 8, d: 8, h: .35, walk: 1 }, { x: 9, z: -18, w: 8, d: 8, h: .35, walk: 1 }, { x: -30, z: 0, w: 1.4, d: 18, h: 5 }, { x: 27, z: 0, w: 1.2, d: 20, h: 5.6 }, { x: 1, z: -12, w: 1, d: 1, h: 1.1 }, { x: 9, z: 5, w: 1, d: 1, h: 1.1 }, ...q4(19, 0, 6, 6, 4).map(b => ({ ...b, z: 19 })), { x: 0, z: 21, w: 32, d: 2.4, h: .6, y0: 3.4 }], p: [-1, 1].map(s => ({ x: s * 14, z: 14, p: 14.6, dx: s * 5, dz: 5 })) }
+    lobby: { n: 'LOBBY', b: [{ x: -14, z: -15, w: 8, d: 8, h: .35, walk: 1 }, { x: 1, z: -20, w: 8, d: 8, h: .35, walk: 1 }, { x: 16, z: -15, w: 8, d: 8, h: .35, walk: 1 }, { x: -30, z: 0, w: 1.4, d: 18, h: 5 }, { x: 27, z: 0, w: 1.2, d: 20, h: 5.6 }, { x: -7, z: 5, w: 1, d: 1, h: 1.1 }, { x: 9, z: 5, w: 1, d: 1, h: 1.1 }, ...q4(19, 0, 6, 6, 4).map(b => ({ ...b, z: 19 })), { x: 0, z: 21, w: 32, d: 2.4, h: .6, y0: 3.4 }], p: [-1, 1].map(s => ({ x: s * 14, z: 14, p: 14.6, dx: s * 5, dz: 5 })) }
   };
   const block = (x, z) => ({ i: clamp((x + HALF) / G | 0, 0, N - 1), j: clamp((z + HALF) / G | 0, 0, N - 1) });
   W.top = b => (b.y0 || 0) + b.h + b.off; W.bot = b => (b.y0 || 0) + b.off;
@@ -27,8 +31,9 @@ const World = (() => {
     W.id = id; W.name = L.n; W.old = instant ? [] : W.blocks.filter(b => b.off > -90); W.blocks = L.b.map(b => ({ ...b, y0: b.y0 || 0, off: instant ? 0 : -(b.h + (b.y0 || 0) + .6), dl: Math.hypot(b.x, b.z) * .035 }));
     W.pads = L.p.map(p => ({ ...p, cd: 0 })); W.t = instant ? 9 : 0; W.dirty = true; W.grid(); return true;
   };
+  W.pasos = (x, z, D = W.dist) => { const { i, j } = block(x, z); return D[j * N + i]; };
   W.grid = () => {
-    W.block.fill(0); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + .5) * G - HALF, z = (j + .5) * G - HALF; if (Math.hypot(x, z) > ARENA - .4) { W.block[j * N + i] = 1; continue; } for (const b of W.blocks) if (!b.walk && b.y0 < 2 && Math.abs(x - b.x) < b.w / 2 + .75 && Math.abs(z - b.z) < b.d / 2 + .75) W.block[j * N + i] = 1; }
+    W.block.fill(0); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + .5) * G - HALF, z = (j + .5) * G - HALF; if (Math.hypot(x, z) > ARENA - .4) { W.block[j * N + i] = 1; continue; } for (const b of W.blocks) if (!b.walk && !b.abre && b.y0 < 2 && Math.abs(x - b.x) < b.w / 2 + .75 && Math.abs(z - b.z) < b.d / 2 + .75) W.block[j * N + i] = 1; }
   };
   const Q = new Int16Array(N * N);
   W.distN = new Int16Array(N * N); /* segundo mapa: camino al núcleo de La Fundición */

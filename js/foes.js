@@ -59,13 +59,13 @@ const AI = {
   orbital(e, dt) { const b = e.own; if (b.dead) { e.dead = true; return; } const a = S.t * .9 + e.i * TAU / 4; e.x = b.x + Math.cos(a) * 5.6; e.z = b.z + Math.sin(a) * 5.6; e.y = b.y + 1 + Math.sin(S.t * 1.7 + e.i * 2) * 1.3; e.yaw = -a; e.wx = e.wz = 0; }
 }; AI.esquirla = AI.divisor;
 function distSeg(x, y, z, o, d, L) { const t = clamp((x - o[0]) * d[0] + (y - o[1]) * d[1] + (z - o[2]) * d[2], 0, L); return hypot3(o[0] + d[0] * t - x, o[1] + d[1] * t - y, o[2] + d[2] * t - z); }
-function chase(e, c, k, tr = 9) { let d = e.see && c.d < 6 ? [c.nx, c.nz] : World.dir(e.x, e.z, Tg === Mision.nuc ? World.distN : undefined); if (!d) d = [c.nx, c.nz]; e.wx = d[0] * e.spd * k; e.wz = d[1] * e.spd * k; if (tr > 4) e.yaw = turnTo(e.yaw, yawTo(d[0], d[1]), tr * c.dt); else if (!e.see) e.yaw = turnTo(e.yaw, yawTo(d[0], d[1]), tr * c.dt); }
+function chase(e, c, k, tr = 9) { let d = e.see && c.d < 6 ? [c.nx, c.nz] : World.dir(e.x, e.z, Mision.on() && Tg === Mision.foco ? World.distN : undefined); if (!d) d = [c.nx, c.nz]; e.wx = d[0] * e.spd * k; e.wz = d[1] * e.spd * k; if (tr > 4) e.yaw = turnTo(e.yaw, yawTo(d[0], d[1]), tr * c.dt); else if (!e.see) e.yaw = turnTo(e.yaw, yawTo(d[0], d[1]), tr * c.dt); }
 function orbit(e, dt, c, dist, alt) { const k = clamp((c.d - dist) / 4, -1, 1), s = e.side; e.wx = (c.nx * k - c.nz * s * .75) * e.spd; e.wz = (c.nz * k + c.nx * s * .75) * e.spd; e.wy = Math.max(alt, Tg.y + 2.4) + Math.sin(S.t * 1.7 + e.t) * .7; e.yaw = turnTo(e.yaw, c.ya, 7 * dt); if (Math.random() < dt * .35) e.side *= -1; if (!e.see && c.d < dist + 6) { e.wx += c.nx * e.spd * .6; e.wz += c.nz * e.spd * .6; } }
 
 function moveFoes(dt) {
-  flowT -= dt; if (flowT <= 0) { flowT = .18; World.flow(Net.on ? Net.vivos() : [P]); if (Mision.on()) World.flow([Mision.nuc], World.distN); }
+  flowT -= dt; if (flowT <= 0) { flowT = .18; World.flow(Net.on ? Net.vivos() : [P]); if (Mision.on() && Mision.foco) World.flow([Mision.foco], World.distN); }
   for (const e of E.slice()) {
-    if (e.dead) continue; const f = FOES[e.k]; Tg = Mision.blanco(e) || (Net.on ? Net.target(e, dt) : P);
+    if (e.dead) continue; if (e.k === 'caja') { e.t += dt; e.app = 1; e.flash = Math.max(0, e.flash - dt * 5); e.burn = e.chill = e.stun = 0; sph(e); continue; } const f = FOES[e.k]; Tg = Mision.blanco(e) || (Net.on ? Net.target(e, dt) : P);
     if (e.born > 0) { e.born -= dt; e.hs.length = 0; if (e.born <= 0) { FX.burst(e.x, e.y + e.h / 2, e.z, 14, f.eye, 7, .06, .4, 3, 3); FX.light(e.x, e.y + 1, e.z, 9, f.eye, 8, .2); } continue; }
     e.t += dt; e.app = Math.min(1, e.app + dt * 2.2); e.flash = Math.max(0, e.flash - dt * 5); e.rec = Math.max(0, (e.rec || 0) - dt * 6); e.link -= dt;
     if (e.burn > 0) { e.burn -= dt; e.bt = (e.bt || 0) - dt; if (e.bt <= 0) { e.bt = .3; hurt(e, 8 + e.hpm * (e.boss ? .0006 : .02), { src: 'burn', by: e.bby }); } const c = aimAt(e); if (Math.random() < dt * 40) FX.p(c[0] + rnd(-e.r, e.r), c[1] + rnd(-.5, .5), c[2] + rnd(-e.r, e.r), 0, 3, 0, .45, .16, COL.amb, 1.8); if (e.dead) continue; }
@@ -80,7 +80,7 @@ function moveFoes(dt) {
     for (const o of E) if (o !== e && !o.dead && !o.boss && o.born <= 0) { const dx = e.x - o.x, dz = e.z - o.z, m = e.r + o.r + .15, q = dx * dx + dz * dz; if (q < m * m && q > 1e-5 && Math.abs(e.y - o.y) < 2) { const l = Math.sqrt(q), s = (m - l) * .5 * Math.min(1, dt * 12); e.x += dx / l * s; e.z += dz / l * s; } }
     e.bump = World.push(e, e.r, e.h, f.fly ? .05 : .62);
     if (f.fly) { if (e.stun <= 0) e.y = damp(e.y, Math.max(e.wy ?? f.fly, .4), 2.2, dt); const g = World.ground(e.x, e.z, e.y) + .3; if (e.y < g) e.y = g; } else { e.vy -= 26 * dt; e.y += e.vy * dt; const g = World.ground(e.x, e.z, e.y); e.on = false; if (e.y <= g) { e.y = g; e.vy = 0; e.on = true; if (e.st !== 'salto') e.fly_ = false; } }
-    for (const q of [...(Net.on ? Net.vivos() : [P]), ...(Mision.on() ? [Mision.nuc] : [])]) { const dx = e.x - q.x, dz = e.z - q.z, l = Math.hypot(dx, dz) || .01, m = e.r + 1; if (l < m && q.y < e.y + e.h && q.y + 1.8 > e.y) { e.x = q.x + dx / l * m; e.z = q.z + dz / l * m; } } e.legs += Math.hypot(e.vx, e.vz) * dt * sl; sph(e);
+    for (const q of [...(Net.on ? Net.vivos() : [P]), ...(Mision.on() && Mision.nuc ? [Mision.nuc] : [])]) { const dx = e.x - q.x, dz = e.z - q.z, l = Math.hypot(dx, dz) || .01, m = e.r + 1; if (l < m && q.y < e.y + e.h && q.y + 1.8 > e.y) { e.x = q.x + dx / l * m; e.z = q.z + dz / l * m; } } e.legs += Math.hypot(e.vx, e.vz) * dt * sl; sph(e);
   }
   Tg = P;
 }
@@ -93,6 +93,7 @@ function updFoes(dt) {
 }
 /* esferas de impacto: [x, y, z, radio, débil, parte] */
 function sph(e) {
+  if (e.k === 'caja') return Asalto.esferas(e);
   const H = e.hs; H.length = 0; const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw);
   switch (e.k) {
     case 'rastrero': H.push([e.x, e.y + .62, e.z, .72], [e.x + fx * .62, e.y + .66, e.z + fz * .62, .32, 1]); break;
@@ -118,6 +119,7 @@ function drawFoe(e, cap) {
   } R.layer(0); const mt = g => R.mat(2, g ?? .5), gl = () => R.mat(3); if (e.boss) { BOSS[e.k].draw(e, mt, gl, cap); R.fx(); return; }
   const sh = e.stun > 0 ? Math.sin(t * 50) * .06 : 0, F = FR.make(null, e.x + sh, e.y, e.z, 0, e.yaw, 0, e.elite ? 1.18 : 1), g2 = 2.2 + (e.st ? 2.5 : 0), ec = e.chill > 0 ? COL.ice : ey;
   switch (e.k) {
+    case 'caja': Asalto.puerta(e, F); break;
     case 'rastrero': {
       const cr = e.st === 'agache' ? -.22 : 0, B = FR.make(F, 0, .62 + cr + Math.sin(e.legs * 2.6) * .04, 0, e.st === 'salto' ? .35 : 0, 0, 0); mt(.6); R.put(M.ball, B, 0, .06, .12, .95, .5, 1.15, c, 0); R.put(M.hex, B, 0, .24, .16, .62, .2, .8, DK, 0); R.put(M.taper, B, 0, .02, -.55, .55, .5, .36, MD, 0, -Math.PI / 2); for (const s of [-1, 1]) { R.put(M.spike, B, s * .16, -.08, -.8, .1, .36, .1, LT, 0, -1.9, 0, s * .3); R.put(M.spike, B, s * .26, .36, .3, .16, .5, .16, DK, 0, .7, 0, -s * .4); }
       gl(); for (const s of [-1, 1]) R.put(M.ball, B, s * .15, .1, -.66, .13, .1, .12, ec, g2 * 1.4); R.put(M.box, B, 0, .345, .16, .1, .03, .55, ec, g2 * .7);

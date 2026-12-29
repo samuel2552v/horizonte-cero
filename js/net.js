@@ -3,7 +3,7 @@
    Quien crea la sala simula enemigos y oleadas. Cada quien simula su propio jugador, sus disparos y el daño que recibe,
    así que moverse, apuntar y esquivar responden al instante aunque haya retraso. */
 const CASA = 'https://horizonte-cero.onrender.com', AFUERA = location.protocol === 'file:' || /\.netlify\.app$/.test(location.hostname); /* fuera de servidor.js, las salas se conectan a CASA */
-const NET_V = 2, COLJ = [COL.amb, COL.cy, COL.grn, COL.mag], CSSJ = ['#ffa63d', '#5cc8ff', '#54f08a', '#ff5c9a'];
+const NET_V = 3, COLJ = [COL.amb, COL.cy, COL.grn, COL.mag], CSSJ = ['#ffa63d', '#5cc8ff', '#54f08a', '#ff5c9a'];
 const Net = (() => {
   const N = { on: false, host: false, guest: false, me: 0, code: '', names: [], peers: new Map(), n: 1, loot: 1, live: false, rdy: new Set(), kd: {}, pkT: 0 };
   let ws = null, acc = 0, ev = [], fx = [], hits = new Map(), byId = new Map(), nid = 1, seq = 0, clk = null, lastH = 0, espera = null;
@@ -49,7 +49,7 @@ const Net = (() => {
   };
   const foto = e => {
     const a = [e.id, Math.round(e.x * 50), Math.round(e.y * 50), Math.round(e.z * 50), Math.round(e.yaw % TAU * 100), Math.ceil(e.hp), (e.stun > 0 ? 1 : 0) | (e.chill > 0 ? 2 : 0) | (e.burn > 0 ? 4 : 0) | (e.link > 0 ? 8 : 0) | (e.weakT > 0 ? 16 : 0)]; if (e.st || e.boss) a.push(e.st, Math.round(e.at * 50));
-    if (e.st === 'mira') a.push(r1(e.ax), r1(e.ay), r1(e.az)); else if (e.k === 'coloso') a.push(r2(e.up)); else if (e.k === 'serpiente') a.push(r2(e.dir[0]), r2(e.dir[1]), r2(e.dir[2])); else if (e.k === 'eclipse') a.push(e.armor || 1); else if (e.k === 'fundidor') a.push(r2(e.heat), r2(e.sof), e.va || 0); return a;
+    if (e.st === 'mira') a.push(r1(e.ax), r1(e.ay), r1(e.az)); else if (e.k === 'coloso') a.push(r2(e.up)); else if (e.k === 'serpiente') a.push(r2(e.dir[0]), r2(e.dir[1]), r2(e.dir[2])); else if (e.k === 'eclipse') a.push(e.armor || 1); else if (e.k === 'guardian') a.push(e.va); else if (e.k === 'fundidor') a.push(r2(e.heat), r2(e.sof), e.va || 0); return a;
   };
 
   /* ---------- daño del invitado: se junta y lo aplica el anfitrión ---------- */
@@ -73,20 +73,20 @@ const Net = (() => {
   /* ---------- recepción ---------- */
   function paquete(de, o) {
     const q = N.peers.get(de); if (!q) return; const anf = de === 0 && N.guest;
-    if (Array.isArray(o.e)) for (const a of o.e) { if (a[0] === 'yo') { q.log = a[1] & (1 << LOGROS.length) - 1; q.prem = a[3] & 3; q.skin = clamp(a[2] | 0, 0, LOGROS.length); } else if (anf && HOST[a[0]]) { if (!Lobby.on || EN_LOBBY.has(a[0])) HOST[a[0]](a); } else if (N.host && INV[a[0]]) INV[a[0]](a, de); }
+    if (Array.isArray(o.e)) for (const a of o.e) { if (a[0] === 'yo') { q.log = a[1] & (1 << LOGROS.length) - 1; q.prem = a[3] & 15; q.skin = clamp(a[2] | 0, 0, LOGROS.length); } else if (anf && HOST[a[0]]) { if (!Lobby.on || EN_LOBBY.has(a[0])) HOST[a[0]](a); } else if (N.host && INV[a[0]]) INV[a[0]](a, de); }
     q.lob = !!o.l; if (q.lob !== Lobby.on || !N.live && !Lobby.on) { q.seen = false; return; } /* uno en el lobby y otro mirando resultados no se ven */
     if (Array.isArray(o.p)) { const p = o.p.map(f), n = { x: p[0], y: p[1], z: p[2], yaw: p[6], pitch: p[7] }; if (!q.seen || Math.hypot(q.x - n.x, q.z - n.z) > 12) Object.assign(q, n); q.A = { x: q.x, y: q.y, z: q.z, yaw: q.yaw, pitch: q.pitch }; q.T = n; q.u = 0; q.seen = true; q.vx = p[3]; q.vy = p[4]; q.vz = p[5]; q.hp = p[8]; q.mhp = p[9] || 1; q.w = clamp(p[10] | 0, 0, 5); if (p[11] & 1 && !q.down) { UI.msg(esc(q.n.toUpperCase()) + ' CAYÓ', 'Quédate a su lado tres segundos para revivir', 'boss', 2.2); Snd.play('dead', q, .5); } q.down = !!(p[11] & 1); q.ground = !!(p[11] & 2); q.dash = !!(p[11] & 4); q.over = !!(p[11] & 8); q.rv = p[12] / 100; q.drones = clamp(p[13] | 0, 0, 3); q.blades = clamp(p[14] | 0, 0, 3); q.dmg = p[15]; }
     if (N.host && Array.isArray(o.h)) for (const h of o.h) aplica(de, h);
     if (Array.isArray(o.f)) for (const a of o.f) if (FXR[a[0]]) FXR[a[0]](a, q);
     if (anf && Array.isArray(o.s)) mundo(o.s, o.g);
   }
-  const RES = { rastrero: { salto: 'leap' }, bola: { arma: 'beep' }, centinela: { rafaga: 'beep' }, bruto: { golpe: 'charge' }, vigia: { mira: 'lock' }, coloso: { laser: 'charge', sum: 'roar' }, serpiente: { dive: 'roar' }, eclipse: { cross: 'charge', sum: 'roar', pull: 'sing' }, fundidor: { embiste: 'charge', sum: 'roar' } };
+  const RES = { rastrero: { salto: 'leap' }, bola: { arma: 'beep' }, centinela: { rafaga: 'beep' }, bruto: { golpe: 'charge' }, vigia: { mira: 'lock' }, coloso: { laser: 'charge', sum: 'roar' }, serpiente: { dive: 'roar' }, eclipse: { cross: 'charge', sum: 'roar', pull: 'sing' }, fundidor: { embiste: 'charge', sum: 'roar' }, guardian: { embiste: 'charge', aturde: 'thud' } };
   function mundo(L, g) {
     if (Array.isArray(g)) { [S.score, S.kills, S.combo, S.comboT] = g.map(f); const r = clamp(g[4] | 0, 0, RANKS.length - 1); if (r > S.rank) { Snd.play('rank'); UI.rank(); } S.rank = r; S.queue = { length: f(g[5]) }; N.kd = g[6] || {}; S.top = Math.max(S.top, S.combo); }
     const vis = new Set(); for (const a of L) {
       const e = byId.get(a[0]); if (!e) continue; vis.add(e); const [, x, y, z, yw, hp, b, st = '', at = 0] = a; e.A = [e.x, e.y, e.z, e.yaw]; e.T = [f(x) / 50, f(y) / 50, f(z) / 50, f(yw) / 100]; e.u = 0; if (Math.hypot(e.x - e.T[0], e.z - e.T[2]) > 14) e.A = e.T; e.hp = f(hp); e.stun = b & 1 ? .2 : 0; e.chill = b & 2 ? .2 : 0; e.burn = b & 4 ? .2 : 0; e.link = b & 8 ? .2 : 0;
       if (st !== e.st) { e.st = String(st); const s = RES[e.k] && RES[e.k][e.st]; if (s) Snd.play(s, e, .8); } e.at = f(at) / 50;
-      if (st === 'mira') { e.ax = f(a[9]); e.ay = f(a[10]); e.az = f(a[11]); } else if (e.k === 'coloso') e.up = f(a[9]); else if (e.k === 'serpiente') e.dirT = [f(a[9]), f(a[10]), f(a[11])]; else if (e.k === 'eclipse') { e.armor = f(a[9]); e.weakT = b & 16 ? 1 : 0; } else if (e.k === 'fundidor') { e.heat = f(a[9]); e.sof = f(a[10]); e.va = f(a[11]); e.armor = e.sof > 0 ? 1 : FRIA; }
+      if (st === 'mira') { e.ax = f(a[9]); e.ay = f(a[10]); e.az = f(a[11]); } else if (e.k === 'coloso') e.up = f(a[9]); else if (e.k === 'serpiente') e.dirT = [f(a[9]), f(a[10]), f(a[11])]; else if (e.k === 'eclipse') { e.armor = f(a[9]); e.weakT = b & 16 ? 1 : 0; } else if (e.k === 'guardian') e.va = f(a[9]); else if (e.k === 'fundidor') { e.heat = f(a[9]); e.sof = f(a[10]); e.va = f(a[11]); e.armor = e.sof > 0 ? 1 : FRIA; }
     }
     for (const e of E) if (!vis.has(e) && e.t0 === undefined) { e.dead = true; byId.delete(e.id); }
   }
@@ -94,8 +94,8 @@ const Net = (() => {
   const EN_LOBBY = new Set(['st', 'lb', 'inf']);
   const HOST = {
     lb(a) { Lobby.pon(clamp(a[1] | 0, 0, 9), a[2] | 0, a[3] | 0, clamp(a[4] | 0, 0, 2), clamp(a[5] | 0, 0, PORTALES.length - 1)); },
-    mi(a) { if (S.mis) Mision.recibe(a); }, mf(a) { if (S.mis) Mision.arranca(clamp(a[1] | 0, 0, 4)); }, mt(a) { if (S.mis) Mision.tramoFx(clamp(a[1] | 0, 0, 4)); }, ml(a) { if (S.mis) Mision.ablanda(f(a[1]), f(a[2])); }, mp() { if (S.mis) Mision.cayo(); }, fz(a) { if (S.mis) Mision.calienta(...a.slice(1, 6).map(f)); },
-    st(a) { S.base = a[1] >>> 0; N.arranca(clamp(a[2] | 0, 0, 2), a[3] === 'fundicion' ? a[3] : ''); },
+    mi(a) { if (S.mis) Mision.recibe(a); }, mf(a) { if (S.mis) Mision.arranca(clamp(a[1] | 0, 0, 4)); }, mt(a) { if (S.mis) Mision.tramoFx(clamp(a[1] | 0, 0, 4)); }, ml(a) { if (S.mis) Mision.ablanda(f(a[1]), f(a[2])); }, mp() { if (S.mis) Mision.cayo(); }, mg() { if (S.mis === 'asalto') Mision.llega(); }, fz(a) { if (S.mis) Mision.calienta(...a.slice(1, 6).map(f)); },
+    st(a) { S.base = a[1] >>> 0; N.arranca(clamp(a[2] | 0, 0, 2), Object.hasOwn(MISIONES, a[3]) ? a[3] : ''); },
     n(a) { const k = String(a[2]); if (!FOES[k]) return; const own = a[9] ? byId.get(a[9]) : null, e = spawnFoe(k, f(a[3]), f(a[4]), { y: f(a[5]), born: f(a[7]), minor: !!a[10], own, i: a[11] | 0 }); e.id = a[1]; e.hp = e.hpm = f(a[6]) || 1; if (a[8]) { e.elite = ELITE[a[8] - 1]; if (e.elite.id === 'bli') e.armor = .55; } e.T = e.A = [e.x, e.y, e.z, e.yaw]; e.u = 1; byId.set(e.id, e); },
     k(a) { const e = byId.get(a[1]); if (!e || e.dead) return; byId.delete(e.id); e.dead = true; e.born = 0; if (!e.hs.length && !e.boss) sph(e); dieFx(e, { dx: f(a[3]), dz: f(a[4]), src: a[5] ? 'boom' : '' }, a[2] === N.me); },
     s(a) { const s = { x: f(a[1]), y: f(a[2]), z: f(a[3]), vx: f(a[4]), vy: f(a[5]), vz: f(a[6]), dmg: f(a[7]), r: f(a[8]), life: f(a[9]), col: cd(a[10]), grav: f(a[11]), splash: f(a[12]), home: f(a[13]), trail: a[14], lob: a[15], tp: a[16], team: 1, t: 0 }; Shots.push(s); if (s.lob) { zona(s); Snd.play('meteoro', s, .5); } else Snd.play('eshot', s, .65, .06); },
@@ -109,7 +109,7 @@ const Net = (() => {
     win() { endGame(true); }, over() { gameOver(); }, inf() { if (Lobby.on) N.arranca(S.diff); goEndless(); }
   };
   /* avisos de los invitados */
-  const INV = { o() { racha(); }, rd(a, de) { N.rdy.add(de); } };
+  const INV = { o() { racha(); }, rd(a, de) { N.rdy.add(de); }, lz(a, de) { if (S.mis && Mision.lanza) Mision.lanza(de, f(a[1]), f(a[2])); } };
   /* lo que hacen los demás: solo se ve, el daño lo manda cada quien */
   const FXR = {
     b(a, q) { const w = WEAPONS[a[1]] || WEAPONS[0], b = [f(a[2]), f(a[3]), f(a[4])], m = canon(q), kc = Logros.de(q, w); if (w.id === 'arco') FX.bolt(m, b, kc, .07, .1, .45); else { FX.beam(m, b, a[5] ? .1 : w.id === 'lanza' ? .16 : .035, w.id === 'lanza' ? .45 : .08, kc, 1.6); FX.burst(...b, 3, kc, 6, .045, .3, 10, 3); } FX.light(...m, 7, kc, 5, .06); Snd.play(a[5] ? 'carga' : w.id, q, w.id === 'arco' ? .3 : .45, .05); q.kick = 1; },
@@ -162,7 +162,7 @@ const Net = (() => {
 
   /* ---------- compañeros en pantalla ---------- */
   const canon = q => { const c = Math.cos(q.pitch), d = [-Math.sin(q.yaw) * c, Math.sin(q.pitch), -Math.cos(q.yaw) * c], r = [Math.cos(q.yaw), -Math.sin(q.yaw)]; return [q.x + d[0] * .95 + r[0] * .24, q.y + 1.32 + d[1] * .95, q.z + d[2] * .95 + r[1] * .24]; };
-  N.draw = t => { for (const q of N.peers.values()) if (q.seen) { piloto(q, t); if (q.dash && q.prem & 1) Logros.estela(q, 3); } };
+  N.draw = t => { for (const q of N.peers.values()) if (q.seen) { piloto(q, t); if (q.dash && q.prem & 5) Logros.estela(q, 3, q.prem & 4); } };
   function piloto(q, t) {
     const M = R.mesh, C = COLJ[q.id], G = [.34, .35, .39], K = [.09, .09, .11], mt = g => R.mat(2, g ?? .5), gl = () => R.mat(3), w = WEAPONS[q.w], kc = Logros.de(q, w); R.layer(0); R.fx();
     const F = q.down ? FR.make(null, q.x, q.y + .28, q.z, -Math.PI / 2 + .1, q.yaw, 0) : FR.make(null, q.x, q.y, q.z, 0, q.yaw, 0), sp = q.down ? 0 : Math.hypot(q.vx, q.vz), mv = clamp(sp / 7, 0, 1), ph = q.legs * 1.7, a = Math.sin(ph), air = !q.ground && !q.down, hy = .92 + Math.abs(Math.cos(ph)) * .05 * mv, B = FR.make(F, 0, hy, 0, q.dash ? -.5 : -.1 * mv, 0, a * .03 * mv);

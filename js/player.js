@@ -60,11 +60,11 @@ function updPlayer(dt) {
   for (const c of ['inv', 'cd', 'altCd', 'sing', 'timeCd', 'slowT', 'hurtT', 'healT', 'jb', 'coy', 'mz', 'pump']) P[c] = Math.max(0, (P[c] || 0) - dt * (c === 'hurtT' ? 1.7 : 1));
   /* movimiento */
   let f = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0), s = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0); if (Tac.on && !P.down) { f += Tac.y; s += Tac.x; } let l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; } const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), wx = -sy * f + cy * s, wz = -cy * f - sy * s;
-  const max = 9.6 * st.spd * (P.over > 0 ? 1.15 : 1);
+  const max = 9.6 * st.spd * (S.mis ? Mision.peso() : 1) * (P.over > 0 ? 1.15 : 1);
   if (I.hit.Space) P.jb = .13; if (P.ground) { P.coy = .1; P.air = 0; }
   if (P.jb > 0) { if (P.coy > 0) { P.vy = 9.7; P.jb = P.coy = 0; P.ground = false; Snd.play('jump', null, .7); } else if (P.air < st.jumpN) { P.air++; P.jb = 0; P.vy = 9.4; if (l) { const v = Math.max(max * .9, Math.hypot(P.vx, P.vz) * .9); P.vx = lerp(P.vx, wx * v, .7); P.vz = lerp(P.vz, wz * v, .7); } Snd.play('jump', null, 1); FX.ring(P.x, P.y + .1, P.z, .3, 7, .3, COL.cy, 1.4); } }
-  if ((I.hit.ShiftLeft || I.hit.ShiftRight) && P.dashC >= 1 && P.dashT <= 0) { P.dashC--; P.dashT = .17; P.inv = Math.max(P.inv, .26); const wl = Math.hypot(wx, wz) || 1; let dx = wx / wl, dz = wz / wl; if (!l) { dx = -sy; dz = -cy; } P.dx = dx; P.dz = dz; P.dashHit = new Set(); Snd.play('dash'); R.post.chroma = 1; for (let i = 0; i < 16; i++) FX.p(P.x + rnd(-1, 1), P.y + rnd(.2, 1.8), P.z + rnd(-1, 1), -dx * 9, 0, -dz * 9, .3, .05, COL.cy, 2, 0, 0, .09); }
-  P.est = P.dashT > 0 ? Logros.prem() & 1 : 0; if (P.est) Logros.estela(P, 5);
+  if ((I.hit.ShiftLeft || I.hit.ShiftRight) && P.dashC >= 1 && P.dashT <= 0 && !(S.mis && Mision.cargado())) { P.dashC--; P.dashT = .17; P.inv = Math.max(P.inv, .26); const wl = Math.hypot(wx, wz) || 1; let dx = wx / wl, dz = wz / wl; if (!l) { dx = -sy; dz = -cy; } P.dx = dx; P.dz = dz; P.dashHit = new Set(); Snd.play('dash'); R.post.chroma = 1; for (let i = 0; i < 16; i++) FX.p(P.x + rnd(-1, 1), P.y + rnd(.2, 1.8), P.z + rnd(-1, 1), -dx * 9, 0, -dz * 9, .3, .05, COL.cy, 2, 0, 0, .09); }
+  P.est = P.dashT > 0 ? Logros.prem() & 5 : 0; if (P.est) Logros.estela(P, 5, P.est & 4);
   P.dashC = Math.min(st.dashN, P.dashC + dt / 1.7);
   if (P.dashT > 0) {
     P.dashT -= dt; P.vx = P.dx * 31; P.vz = P.dz * 31; P.vy = Math.max(P.vy, 0) * .5; if (st.dashD) for (const e of E.slice()) if (alive(e) && !P.dashHit.has(e) && Math.hypot(e.x - P.x, e.z - P.z) < e.r + 1.7 && P.y < e.y + e.h && P.y + 2 > e.y) { P.dashHit.add(e); hurt(e, st.dashD, { src: 'dash', dx: P.dx, dy: 0, dz: P.dz }); FX.shake(.2); Snd.play('thud', e, .5); }

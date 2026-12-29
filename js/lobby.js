@@ -2,13 +2,14 @@
 /* Lobby: plataforma tranquila donde se junta la sala antes de jugar. Sirve también para quien juega solo.
    El anfitrión lleva la cuenta regresiva y se la avisa a los demás; todo lo demás (muñecos, colores, trofeos) es de cada quien. */
 const PORTALES = [
-  { id: 'clasico', n: 'HORIZONTE CERO', d: 'Quince oleadas y tres jefes', p: 'Recompensa: logros y colores de armas', x: -7, z: -18, c: [1, .36, .05], abierto: true },
-  { id: 'fundicion', n: 'LA FUNDICIÓN', d: 'Válvulas, núcleo y un jefe: El Fundidor', p: 'Misión corta, de 6 a 8 minutos', x: 9, z: -18, c: [1, .16, .03], abierto: true, mis: 'fundicion' }
+  { id: 'clasico', n: 'HORIZONTE CERO', d: 'Quince oleadas y tres jefes', p: 'Recompensa: logros y colores de armas', x: -14, z: -15, c: [1, .36, .05], abierto: true },
+  { id: 'fundicion', n: 'LA FUNDICIÓN', d: 'Válvulas, núcleo y un jefe: El Fundidor', p: 'Misión corta, de 6 a 8 minutos', x: 1, z: -20, c: [1, .16, .03], abierto: true, mis: 'fundicion' },
+  { id: 'asalto', n: 'EL ASALTO', d: 'Roba tres núcleos y escapa de El Guardián', p: 'Misión corta, de 5 a 8 minutos', x: 16, z: -15, c: [.12, 1, .6], abierto: true, mis: 'asalto' }
 ];
 FOES.muneco = { n: 'Muñeco', hp: 1e6, r: .6, h: 2.1, spd: 0, sc: 0, cost: 99, w: 999, wt: 0, dmg: 0, c: [.3, .3, .34], eye: COL.amb };
 const Lobby = (() => {
   const L = { on: false, vino: false, acc: null, st: { c: 0, din: 0, tot: 1, dif: 0, p: 0 } }, RADIO = 3.1, TEMA = { sun: [1.15, 1.05, 1.5], ambU: [.13, .16, .27], ambD: [.06, .05, .08], acc: [.35, .62, 1], acc2: [1, .55, .15], fog: [.018, .018, .034], disk: [1, .62, .28], neb: [.2, .18, .44] };
-  const MESA = { x: 1, z: -12 }, COLOR = { x: 9, z: 5 }, MURO = 26.35, DIF = [COL.grn, COL.amb, COL.red];
+  const MESA = { x: -7, z: 5 }, COLOR = { x: 9, z: 5 }, MURO = 26.35, DIF = [COL.grn, COL.amb, COL.red];
   let seg = null, destino = 0, fuerza = false, clave = '', rep = 0, mira = null;
   L.tema = TEMA;
   const en = q => PORTALES.find(p => p.abierto && Math.hypot(q.x - p.x, q.z - p.z) < RADIO && q.y < 4);
