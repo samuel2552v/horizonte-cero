@@ -16,9 +16,12 @@ Shooter 3D por oleadas para el navegador, sobre una plataforma que cae hacia un 
 - Lobby con portales: ahí se junta la sala, prueban armas con muñecos y ven los trofeos de cada uno. También se puede entrar solo
 - La Fundición, misión de 6 a 8 minutos: enciendes tres válvulas, defiendes el núcleo mientras carga y vences a El Fundidor, un jefe con armadura que solo se ablanda si pisa el piso ardiente
 - Premios de La Fundición, solo de apariencia: color metal fundido, estela de brasas y título junto al nombre
+- El Asalto, misión corta: abres a bala tres cajas fuertes, llevas cada núcleo al montacargas (el que carga corre más lento y lo persiguen; se puede lanzar a un compañero) y escapas con el botín por un túnel con cuatro puertas antes de que se acabe el tiempo
+- El Guardián, jefe de El Asalto: persigue el botín por el túnel, su escudo para las balas de frente y el punto débil está en la espalda. Si sigue en pie, tranca la salida
+- Premios de El Asalto, solo de apariencia: color sirena, estela de oro y título Cerebro. Se usa una estela y un título a la vez
 - Reto del día: las mismas oleadas y cartas para todos, con su propia tabla y un texto para retar a los amigos
 - Controles táctiles para celular y tableta, con ayuda para apuntar opcional
-- 13 logros que desbloquean colores para las armas
+- 14 logros que desbloquean colores para las armas
 - Código de reto: con el mismo código y dificultad salen las mismas oleadas
 - Tabla de récords en línea para cada dificultad y cada reto, además de los propios de cada navegador
 
@@ -51,6 +54,7 @@ La partida corre en el computador de quien crea la sala, y `servidor.js` solo pa
 | Sobrecarga | Q |
 | Cambiar de arma | 1 a 6, o la rueda |
 | Usar (en el lobby) | F |
+| Lanzar el núcleo o el botín (en El Asalto) | F |
 
 ## Lo técnico
 
@@ -71,7 +75,8 @@ La partida corre en el computador de quien crea la sala, y `servidor.js` solo pa
 | `js/data.js` | Armas, enemigos y mejoras |
 | `js/net.js` | Cooperativo: salas y sincronización |
 | `js/lobby.js` | Lobby, portales, muñecos de práctica y trofeos |
-| `js/mision.js` | Misión La Fundición |
+| `js/mision.js` | Misión La Fundición y lo que comparten las misiones |
+| `js/asalto.js` | Misión El Asalto y su jefe, El Guardián |
 | `js/tactil.js` | Controles para celular y tableta |
 | `js/logros.js` | Logros y colores de las armas |
 | `js/records.js`, `supabase.sql` | Récords en línea, guardados en Supabase |
