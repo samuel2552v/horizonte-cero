@@ -1,9 +1,9 @@
 'use strict';
-/* Cooperativo: salas, sincronización y compañeros.
+/* En línea: salas, sincronización y compañeros.
    Quien crea la sala simula enemigos y oleadas. Cada quien simula su propio jugador, sus disparos y el daño que recibe,
    así que moverse, apuntar y esquivar responden al instante aunque haya retraso. */
 const CASA = 'https://horizonte-cero.onrender.com', AFUERA = location.protocol === 'file:' || /\.netlify\.app$/.test(location.hostname); /* fuera de servidor.js, las salas se conectan a CASA */
-const NET_V = 3, COLJ = [COL.amb, COL.cy, COL.grn, COL.mag], CSSJ = ['#ffa63d', '#5cc8ff', '#54f08a', '#ff5c9a'];
+const NET_V = 4, COLJ = [COL.amb, COL.cy, COL.grn, COL.mag], CSSJ = ['#ffa63d', '#5cc8ff', '#54f08a', '#ff5c9a'];
 const Net = (() => {
   const N = { on: false, host: false, guest: false, me: 0, code: '', names: [], peers: new Map(), n: 1, loot: 1, live: false, rdy: new Set(), kd: {}, pkT: 0 };
   let ws = null, acc = 0, ev = [], fx = [], hits = new Map(), byId = new Map(), nid = 1, seq = 0, clk = null, lastH = 0, espera = null;
@@ -39,10 +39,10 @@ const Net = (() => {
   N.ev = a => { if (N.on) ev.push(a); }; N.fx = a => { if (N.on && fx.length < 40) fx.push(a); };
   N.flush = () => {
     if (!N.on) return; acc = 0; if (!ws || ws.readyState !== 1) { ev = []; fx = []; hits.clear(); return; } const o = { q: ++seq };
-    if (Lobby.on) { o.l = 1; hits.clear(); } /* en el lobby solo viajan posiciones y efectos */
+    if (Lobby.on) { o.l = 1; hits.clear(); } else if (S.mis === 'duelo') Duelo.vacia(); /* en el lobby solo viajan posiciones y efectos */
     if (N.live || Lobby.on) {
-      o.p = [r2(P.x), r2(P.y), r2(P.z), r1(P.vx), r1(P.vy), r1(P.vz), r2(P.yaw % TAU), r2(P.pitch), Math.max(0, Math.ceil(P.hp)), P.st.maxhp, P.w, (P.down ? 1 : 0) | (P.ground ? 2 : 0) | (P.dashT > 0 ? 4 : 0) | (P.over > 0 ? 8 : 0), Math.round(P.rv * 100), P.ups.drone || 0, P.ups.blades || 0, Math.round(S.dmgOut)];
-      if (N.host && N.live) { o.s = E.filter(e => !e.dead).map(foto); o.g = [S.score, S.kills, S.combo, r1(S.comboT), S.rank, S.queue.length, N.kd]; }
+      o.p = [r2(P.x), r2(P.y), r2(P.z), r1(P.vx), r1(P.vy), r1(P.vz), r2(P.yaw % TAU), r2(P.pitch), Math.max(0, Math.ceil(P.hp)), P.st.maxhp, P.w, (P.down ? 1 : 0) | (P.ground ? 2 : 0) | (P.dashT > 0 ? 4 : 0) | (P.over > 0 ? 8 : 0) | (P.prot > 0 ? 16 : 0), Math.round(P.rv * 100), P.ups.drone || 0, P.ups.blades || 0, Math.round(S.dmgOut)];
+      if (N.host && N.live && S.mis !== 'duelo') { o.s = E.filter(e => !e.dead).map(foto); o.g = [S.score, S.kills, S.combo, r1(S.comboT), S.rank, S.queue.length, N.kd]; }
       if (hits.size) { o.h = [...hits].map(([e, h]) => [e.id, r1(h.d), h.f, r1(h.kx), r1(h.kz), r1(h.dx), r1(h.dz)]); hits.clear(); }
     }
     if (fx.length) { o.f = fx; fx = []; } if (ev.length) { o.e = ev; ev = []; } ws.send('*' + JSON.stringify(o));
@@ -73,9 +73,9 @@ const Net = (() => {
   /* ---------- recepción ---------- */
   function paquete(de, o) {
     const q = N.peers.get(de); if (!q) return; const anf = de === 0 && N.guest;
-    if (Array.isArray(o.e)) for (const a of o.e) { if (a[0] === 'yo') { q.log = a[1] & (1 << LOGROS.length) - 1; q.prem = a[3] & 15; q.skin = clamp(a[2] | 0, 0, LOGROS.length); } else if (anf && HOST[a[0]]) { if (!Lobby.on || EN_LOBBY.has(a[0])) HOST[a[0]](a); } else if (N.host && INV[a[0]]) INV[a[0]](a, de); }
+    if (Array.isArray(o.e)) for (const a of o.e) { if (a[0] === 'yo') { q.log = a[1] & (1 << LOGROS.length) - 1; q.prem = a[3] & 31; q.skin = clamp(a[2] | 0, 0, LOGROS.length); } else if (anf && HOST[a[0]]) { if (!Lobby.on || EN_LOBBY.has(a[0])) HOST[a[0]](a); } else if (S.mis === 'duelo' && !Lobby.on && PAR[a[0]]) PAR[a[0]](a, de); else if (N.host && INV[a[0]]) INV[a[0]](a, de); }
     q.lob = !!o.l; if (q.lob !== Lobby.on || !N.live && !Lobby.on) { q.seen = false; return; } /* uno en el lobby y otro mirando resultados no se ven */
-    if (Array.isArray(o.p)) { const p = o.p.map(f), n = { x: p[0], y: p[1], z: p[2], yaw: p[6], pitch: p[7] }; if (!q.seen || Math.hypot(q.x - n.x, q.z - n.z) > 12) Object.assign(q, n); q.A = { x: q.x, y: q.y, z: q.z, yaw: q.yaw, pitch: q.pitch }; q.T = n; q.u = 0; q.seen = true; q.vx = p[3]; q.vy = p[4]; q.vz = p[5]; q.hp = p[8]; q.mhp = p[9] || 1; q.w = clamp(p[10] | 0, 0, 5); if (p[11] & 1 && !q.down) { UI.msg(esc(q.n.toUpperCase()) + ' CAYÓ', 'Quédate a su lado tres segundos para revivir', 'boss', 2.2); Snd.play('dead', q, .5); } q.down = !!(p[11] & 1); q.ground = !!(p[11] & 2); q.dash = !!(p[11] & 4); q.over = !!(p[11] & 8); q.rv = p[12] / 100; q.drones = clamp(p[13] | 0, 0, 3); q.blades = clamp(p[14] | 0, 0, 3); q.dmg = p[15]; }
+    if (Array.isArray(o.p)) { const p = o.p.map(f), n = { x: p[0], y: p[1], z: p[2], yaw: p[6], pitch: p[7] }; const du = S.mis === 'duelo'; if (!q.seen || Math.hypot(q.x - n.x, q.z - n.z) > 12 || du && q.down && !(p[11] & 1)) Object.assign(q, n); q.A = { x: q.x, y: q.y, z: q.z, yaw: q.yaw, pitch: q.pitch }; q.T = n; q.u = 0; q.seen = true; q.vx = p[3]; q.vy = p[4]; q.vz = p[5]; q.hp = p[8]; q.mhp = p[9] || 1; q.w = clamp(p[10] | 0, 0, 5); if (p[11] & 1 && !q.down && !du) { UI.msg(esc(q.n.toUpperCase()) + ' CAYÓ', 'Quédate a su lado tres segundos para revivir', 'boss', 2.2); Snd.play('dead', q, .5); } q.down = !!(p[11] & 1); q.ground = !!(p[11] & 2); q.dash = !!(p[11] & 4); q.over = !!(p[11] & 8); q.prot = !!(p[11] & 16); q.rv = p[12] / 100; q.drones = clamp(p[13] | 0, 0, 3); q.blades = clamp(p[14] | 0, 0, 3); q.dmg = p[15]; }
     if (N.host && Array.isArray(o.h)) for (const h of o.h) aplica(de, h);
     if (Array.isArray(o.f)) for (const a of o.f) if (FXR[a[0]]) FXR[a[0]](a, q);
     if (anf && Array.isArray(o.s)) mundo(o.s, o.g);
@@ -94,7 +94,7 @@ const Net = (() => {
   const EN_LOBBY = new Set(['st', 'lb', 'inf']);
   const HOST = {
     lb(a) { Lobby.pon(clamp(a[1] | 0, 0, 9), a[2] | 0, a[3] | 0, clamp(a[4] | 0, 0, 2), clamp(a[5] | 0, 0, PORTALES.length - 1)); },
-    mi(a) { if (S.mis) Mision.recibe(a); }, mf(a) { if (S.mis) Mision.arranca(clamp(a[1] | 0, 0, 4)); }, mt(a) { if (S.mis) Mision.tramoFx(clamp(a[1] | 0, 0, 4)); }, ml(a) { if (S.mis) Mision.ablanda(f(a[1]), f(a[2])); }, mp() { if (S.mis) Mision.cayo(); }, mg() { if (S.mis === 'asalto') Mision.llega(); }, fz(a) { if (S.mis) Mision.calienta(...a.slice(1, 6).map(f)); },
+    du(a) { if (S.mis === 'duelo') Duelo.recibe(a); }, mi(a) { if (S.mis) Mision.recibe(a); }, mf(a) { if (S.mis) Mision.arranca(clamp(a[1] | 0, 0, 4)); }, mt(a) { if (S.mis) Mision.tramoFx(clamp(a[1] | 0, 0, 4)); }, ml(a) { if (S.mis) Mision.ablanda(f(a[1]), f(a[2])); }, mp() { if (S.mis) Mision.cayo(); }, mg() { if (S.mis === 'asalto') Mision.llega(); }, fz(a) { if (S.mis) Mision.calienta(...a.slice(1, 6).map(f)); },
     st(a) { S.base = a[1] >>> 0; N.arranca(clamp(a[2] | 0, 0, 2), Object.hasOwn(MISIONES, a[3]) ? a[3] : ''); },
     n(a) { const k = String(a[2]); if (!FOES[k]) return; const own = a[9] ? byId.get(a[9]) : null, e = spawnFoe(k, f(a[3]), f(a[4]), { y: f(a[5]), born: f(a[7]), minor: !!a[10], own, i: a[11] | 0 }); e.id = a[1]; e.hp = e.hpm = f(a[6]) || 1; if (a[8]) { e.elite = ELITE[a[8] - 1]; if (e.elite.id === 'bli') e.armor = .55; } e.T = e.A = [e.x, e.y, e.z, e.yaw]; e.u = 1; byId.set(e.id, e); },
     k(a) { const e = byId.get(a[1]); if (!e || e.dead) return; byId.delete(e.id); e.dead = true; e.born = 0; if (!e.hs.length && !e.boss) sph(e); dieFx(e, { dx: f(a[3]), dz: f(a[4]), src: a[5] ? 'boom' : '' }, a[2] === N.me); },
@@ -108,12 +108,14 @@ const Net = (() => {
     w(a) { S.wave = a[1] | 0; waveFx(a[2] && FOES[a[2]] ? a[2] : null); }, c(a) { clearFx(f(a[1])); }, pk(a) { S.picks = a[1] | 0; S.rr = a[2] ? S.rr + 1 : S.rr; S.sweep = false; N.eligen(); }, go() { N.sigue(); },
     win() { endGame(true); }, over() { gameOver(); }, inf() { if (Lobby.on) N.arranca(S.diff); goEndless(); }
   };
+  /* todos contra todos: estos avisos van entre jugadores, sin pasar por el anfitrión */
+  const PAR = { dg(a, de) { if (a[1] === N.me) Duelo.recibeGolpe(de, f(a[2]), a[3], a[4], f(a[5]), f(a[6])); }, dm(a, de) { Duelo.cae(de, clamp(a[1] | 0, 0, 3)); }, dt(a) { Duelo.toma(a[1] | 0); } };
   /* avisos de los invitados */
   const INV = { o() { racha(); }, rd(a, de) { N.rdy.add(de); }, lz(a, de) { if (S.mis && Mision.lanza) Mision.lanza(de, f(a[1]), f(a[2])); } };
   /* lo que hacen los demás: solo se ve, el daño lo manda cada quien */
   const FXR = {
     b(a, q) { const w = WEAPONS[a[1]] || WEAPONS[0], b = [f(a[2]), f(a[3]), f(a[4])], m = canon(q), kc = Logros.de(q, w); if (w.id === 'arco') FX.bolt(m, b, kc, .07, .1, .45); else { FX.beam(m, b, a[5] ? .1 : w.id === 'lanza' ? .16 : .035, w.id === 'lanza' ? .45 : .08, kc, 1.6); FX.burst(...b, 3, kc, 6, .045, .3, 10, 3); } FX.light(...m, 7, kc, 5, .06); Snd.play(a[5] ? 'carga' : w.id, q, w.id === 'arco' ? .3 : .45, .05); q.kick = 1; },
-    p(a) { const s = { x: f(a[1]), y: f(a[2]), z: f(a[3]), vx: f(a[4]), vy: f(a[5]), vz: f(a[6]), r: f(a[7]), grav: f(a[8]), life: Math.min(8, f(a[9])), col: cd(a[10]), home: f(a[11]), bounce: a[12] | 0, orb: a[13], sing: a[14], trail: a[15], smoke: a[16], dmg: 0, team: 0, t: 0, vis: 1 }; Shots.push(s); Snd.play(s.orb ? 'over' : s.sing ? 'dash' : 'meteoro', s, .4); },
+    p(a, q) { const s = { x: f(a[1]), y: f(a[2]), z: f(a[3]), vx: f(a[4]), vy: f(a[5]), vz: f(a[6]), r: f(a[7]), grav: f(a[8]), life: Math.min(8, f(a[9])), col: cd(a[10]), home: f(a[11]), bounce: a[12] | 0, orb: a[13], sing: a[14], trail: a[15], smoke: a[16], dmg: 0, team: 0, t: 0, vis: 1, de: q.id }; Shots.push(s); Snd.play(s.orb ? 'over' : s.sing ? 'dash' : 'meteoro', s, .4); },
     x(a) { FX.boom(f(a[1]), f(a[2]), f(a[3]), clamp(f(a[4]), 0, 25), cd(a[5])); }, o(a) { Holes.push({ x: f(a[1]), y: f(a[2]), z: f(a[3]), t: 0, L: 2.3, r: clamp(f(a[4]), 1, 20), mine: false }); Snd.play('sing', { x: f(a[1]), z: f(a[3]) }, 1); }
   };
   N.beam = (w, h, carga) => { if (N.on) N.fx(['b', w, r1(h.x), r1(h.y), r1(h.z), carga ? 1 : 0]); };
@@ -132,9 +134,9 @@ const Net = (() => {
   function reloj() { if (!clk) try { clk = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'], { type: 'text/javascript' }))); clk.onmessage = () => { const t = performance.now(), d = Math.min(.2, (t - lastH) / 1000); lastH = t; if (document.hidden && (N.live || Lobby.on) && !window.BOT) for (let r = d; r > .001; r -= .05) tickFrame(Math.min(.05, r), true); }; } catch (e) { } }
 
   /* ---------- partida ---------- */
-  N.empezar = (mis = '') => { if (!N.host) return; S.base = (Math.random() * 2 ** 32) >>> 0; N.puerta(false); ev = []; N.ev(['st', S.base, CFG.diff, mis]); N.arranca(CFG.diff, mis); N.flush(); };
+  N.empezar = (mis = '') => { if (!N.host) return; if (mis === 'duelo' && !N.peers.size) return UI.coopAviso('Necesitas al menos un rival en la sala.'); S.base = (Math.random() * 2 ** 32) >>> 0; N.puerta(false); ev = []; N.ev(['st', S.base, CFG.diff, mis]); N.arranca(CFG.diff, mis); N.flush(); };
   N.arranca = (diff, mis = '') => {
-    ev = N.host ? ev : []; fx = []; hits.clear(); byId.clear(); nid = 1; N.live = true; N.rdy.clear(); N.kd = {}; for (const q of N.peers.values()) Object.assign(q, nuevo(q.id), { n: q.n, log: q.log, skin: q.skin, prem: q.prem }); N.cuenta(); startGame('', diff, mis); P.x = [0, -3, 3, 6][N.me]; Input.lock(); reloj();
+    ev = N.host ? ev : []; fx = []; hits.clear(); byId.clear(); nid = 1; N.live = true; N.rdy.clear(); N.kd = {}; for (const q of N.peers.values()) Object.assign(q, nuevo(q.id), { n: q.n, log: q.log, skin: q.skin, prem: q.prem }); N.cuenta(); startGame('', diff, mis); if (mis !== 'duelo') P.x = [0, -3, 3, 6][N.me]; Input.lock(); reloj();
   };
   N.cuenta = () => { N.n = 1 + N.peers.size; N.loot = 1 / N.k(); }; N.k = () => 1 + .6 * (N.n - 1); /* más jugadores: más enemigos; el botín por enemigo baja igual */
   N.ola = b => { if (N.on) { N.cuenta(); N.ev(['w', S.wave, b || 0]); } };
@@ -162,20 +164,23 @@ const Net = (() => {
 
   /* ---------- compañeros en pantalla ---------- */
   const canon = q => { const c = Math.cos(q.pitch), d = [-Math.sin(q.yaw) * c, Math.sin(q.pitch), -Math.cos(q.yaw) * c], r = [Math.cos(q.yaw), -Math.sin(q.yaw)]; return [q.x + d[0] * .95 + r[0] * .24, q.y + 1.32 + d[1] * .95, q.z + d[2] * .95 + r[1] * .24]; };
-  N.draw = t => { for (const q of N.peers.values()) if (q.seen) { piloto(q, t); if (q.dash && q.prem & 5) Logros.estela(q, 3, q.prem & 4); } };
+  N.draw = t => { for (const q of N.peers.values()) if (q.seen && !(q.down && S.mis === 'duelo')) { piloto(q, t); if (q.dash && q.prem & 5) Logros.estela(q, 3, q.prem & 4); } };
+  /* deshace a un rival eliminado */
+  N.desarma = q => { if (!q.seen) return; const cap = [], d = q.down; q.down = false; R.capture(cap); piloto(q, S.t); R.capture(null); q.down = d; for (const m in R.mesh) for (const l of [0, 1]) R.mesh[m].b[l].n = 0; FX.shatter(cap, q.x, q.y + 1, q.z, 1.2); FX.burst(q.x, q.y + 1.1, q.z, 30, COLJ[q.id], 10, .08, .6, 12, 4); FX.light(q.x, q.y + 1, q.z, 10, COLJ[q.id], 12, .22); R.pulse(q.x, q.z, .7, 15); Snd.play('kill', q, .9); };
   function piloto(q, t) {
-    const M = R.mesh, C = COLJ[q.id], G = [.34, .35, .39], K = [.09, .09, .11], mt = g => R.mat(2, g ?? .5), gl = () => R.mat(3), w = WEAPONS[q.w], kc = Logros.de(q, w); R.layer(0); R.fx();
+    const M = R.mesh, C = COLJ[q.id], du = S.mis === 'duelo', G = du ? C.map(v => .1 + v * .62) : [.34, .35, .39], /* contra otros el traje va del color de cada quien, para verlos de lejos */ K = [.09, .09, .11], mt = g => R.mat(2, g ?? .5), gl = () => R.mat(3), w = WEAPONS[q.w], kc = Logros.de(q, w); R.layer(0); R.fx();
     const F = q.down ? FR.make(null, q.x, q.y + .28, q.z, -Math.PI / 2 + .1, q.yaw, 0) : FR.make(null, q.x, q.y, q.z, 0, q.yaw, 0), sp = q.down ? 0 : Math.hypot(q.vx, q.vz), mv = clamp(sp / 7, 0, 1), ph = q.legs * 1.7, a = Math.sin(ph), air = !q.ground && !q.down, hy = .92 + Math.abs(Math.cos(ph)) * .05 * mv, B = FR.make(F, 0, hy, 0, q.dash ? -.5 : -.1 * mv, 0, a * .03 * mv);
     for (const s of [-1, 1]) { const g = air ? s * .5 : a * s * mv, ft = [s * .17, air ? .22 + s * .08 : Math.max(0, Math.cos(ph) * s) * .22 * mv, -g * .45], kn = [s * .19, .5 + ft[1] * .5, -g * .22 - .14]; mt(.5); R.limb(M.box, F, [s * .14, hy, 0], kn, .17, K, 0, .19); R.limb(M.taper, F, kn, [ft[0], ft[1] + .08, ft[2] + .06], .15, G); R.put(M.box, F, ft[0], ft[1] + .06, ft[2] - .04, .16, .12, .34, K, 0); gl(); R.put(M.box, F, kn[0], kn[1], kn[2] - .08, .09, .1, .04, C, 1.6); }
     mt(.6); R.put(M.box, B, 0, .02, 0, .34, .2, .24, K, 0); R.put(M.taper, B, 0, .38, 0, .62, .58, .42, G, 0, Math.PI); R.put(M.box, B, 0, .42, .24, .36, .44, .16, K, 0); for (const s of [-1, 1]) R.put(M.ball, B, s * .37, .58, 0, .27, .27, .3, C.map(v => v * .5), 0);
-    const H = FR.make(B, 0, .86, 0, q.down ? 0 : clamp(q.pitch, -.7, .7), 0, 0); R.put(M.ball, H, 0, 0, 0, .34, .38, .38, G, 0); gl(); R.put(M.ball, H, 0, .01, -.09, .29, .15, .24, C, q.down ? .4 : 2.6); R.put(M.hex, B, 0, .42, -.21, .13, .04, .13, C, 2.2, Math.PI / 2); for (const s of [-1, 1]) R.put(M.box, B, s * .1, .42, .325, .05, .32, .02, C, q.dash ? 6 : 1.8);
+    const H = FR.make(B, 0, .86, 0, q.down ? 0 : clamp(q.pitch, -.7, .7), 0, 0); R.put(M.ball, H, 0, 0, 0, .34, .38, .38, G, 0); gl(); R.put(M.ball, H, 0, .01, -.09, .29, .15, .24, C, q.down ? .4 : 2.6); R.put(M.hex, B, 0, .42, -.21, .13, .04, .13, C, 2.2, Math.PI / 2); for (const s of [-1, 1]) R.put(M.box, B, s * .1, .42, .325, .05, .32, .02, C, q.dash ? 6 : 1.8); if (du && !q.down) { for (const s of [-1, 1]) R.put(M.box, B, s * .33, .3, 0, .03, .5, .3, C, 1.5); R.light(q.x, q.y + 1.3, q.z, 5, C[0] * 3, C[1] * 3, C[2] * 3); }
     if (!q.down) { const W = FR.make(B, .2, .42, -.1, q.pitch, 0, 0), z = (q.kick || 0) * .07; mt(.5); R.limb(M.box, B, [.38, .52, 0], [.36, .28, -.2], .11, K); R.limb(M.box, B, [-.38, .52, 0], [-.06, .32, -.42], .11, K); mt(.7); R.put(M.box, W, 0, 0, -.3 + z, .1, .15, .5, K, 0); R.put(M.oct, W, 0, .02, -.68 + z, q.w === 3 ? .17 : .08, q.w === 5 ? .75 : .4, q.w === 3 ? .17 : .08, G, 0, -Math.PI / 2); gl(); R.put(M.box, W, .055, .01, -.3 + z, .01, .05, .34, kc, 2.4); R.put(M.box, W, -.055, .01, -.3 + z, .01, .05, .34, kc, 2.4); if (q.dash) for (let i = 0; i < 2; i++) FX.p(q.x + rnd(-.4, .4), q.y + rnd(.3, 1.6), q.z + rnd(-.4, .4), -q.vx * .2, 0, -q.vz * .2, .25, .05, C, 2, 0, 0, .08); }
     if (q.over) { R.layer(1); R.mat(4); R.put(M.ball, FR.I, q.x, q.y + .95, q.z, 1.7, 2.3, 1.7, COL.cy, .8); }
+    if (q.prot) { R.layer(1); R.mat(4); R.put(M.ball, FR.I, q.x, q.y + .95, q.z, 1.6, 2.2, 1.6, COL.wht, .6); }
     if (q.down) { const p = .6 + .4 * Math.sin(t * 5); R.seg(q.x, q.y + .4, q.z, q.x, q.y + 9, q.z, .22, 1, ...C, .9 * p); R.light(q.x, q.y + 1, q.z, 7, C[0] * 4 * p, C[1] * 4 * p, C[2] * 4 * p); R.layer(1); R.mat(7); R.put(M.ring, FR.I, q.x, q.y + .08, q.z, 3, 1, 3, C, 1.2); if (q.rv > 0) R.put(M.disc, FR.I, q.x, q.y + .07, q.z, 3 * q.rv, 1, 3 * q.rv, COL.grn, .5); }
     drawBlades(q, 2 * q.blades, t); for (let i = 0; i < q.drones; i++) { const g = q.yaw + (i - (q.drones - 1) / 2) * 1.1 + Math.PI * .15; drawDrone({ x: q.x + Math.sin(g) * 1.7, y: q.y + 2.5 + Math.sin(t * 2 + i) * .15, z: q.z + Math.cos(g) * 1.7, yaw: q.yaw }); } R.layer(0); R.fx();
   }
   /* revive solo: alguien en pie se queda cerca tres segundos */
-  N.caido = dt => { let n = 0; for (const q of N.peers.values()) if (q.seen && !q.down && Math.hypot(q.x - P.x, q.z - P.z) < 3 && Math.abs(q.y - P.y) < 2.6) n++; P.rv = clamp(P.rv + (n ? n * dt / 3 : -dt / 5), 0, 1); if (P.rv >= 1) N.revive(.5); };
+  N.caido = dt => { if (S.mis === 'duelo') return; let n = 0; for (const q of N.peers.values()) if (q.seen && !q.down && Math.hypot(q.x - P.x, q.z - P.z) < 3 && Math.abs(q.y - P.y) < 2.6) n++; P.rv = clamp(P.rv + (n ? n * dt / 3 : -dt / 5), 0, 1); if (P.rv >= 1) N.revive(.5); };
   N.revive = k => { P.down = false; P.rv = 0; P.hp = P.st.maxhp * k; P.inv = 2.5; Snd.play('arm'); FX.ring(P.x, P.y + .3, P.z, .5, 16, .5, COL.grn, 2.5); UI.msg('DE VUELTA', '', 'syn', 1.2); };
   N.byId = byId; N.dbg = () => ({ ev: ev.length, ids: byId.size }); return N;
 })();

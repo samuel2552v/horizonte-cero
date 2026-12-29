@@ -5,7 +5,7 @@ const P = {
   maxAmmo(i) { const w = WEAPONS[i]; return w.max >= 1e9 ? Infinity : Math.round(w.max * (1 + .35 * (this.ups.ammo || 0))); }
 };
 function resetPlayer() {
-  Object.assign(P, { x: 0, y: 0, z: 11, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, ups: {}, syn: {}, w: 1, next: 1, prev: 0, own: [true, true, false, false, false, false], ammo: WEAPONS.map(w => w.start ?? Infinity), cd: 0, altCd: 0, charge: 0, sw: 0, ground: true, air: 0, jumps: 0, dashC: 2, dashT: 0, dashR: 0, inv: 0, hurtT: 0, healT: 0, ult: 0, over: 0, sing: 0, timeCd: 0, slowT: 0, revUsed: false, recoil: 0, rot: 0, bob: 0, bobA: 0, tilt: 0, landB: 0, swx: 0, swy: 0, zoom: 0, stormT: 4, regenT: 0, fall: 0, spin: 0, jb: 0, coy: 0, god: false, bl: 0 }); recalc(); P.hp = P.st.maxhp; P.drones = []; P.down = false; P.rv = 0; P.id = Net.me;
+  Object.assign(P, { x: 0, y: 0, z: 11, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, ups: {}, syn: {}, w: 1, next: 1, prev: 0, own: [true, true, false, false, false, false], ammo: WEAPONS.map(w => w.start ?? Infinity), cd: 0, altCd: 0, charge: 0, sw: 0, ground: true, air: 0, jumps: 0, dashC: 2, dashT: 0, dashR: 0, inv: 0, hurtT: 0, healT: 0, ult: 0, over: 0, sing: 0, timeCd: 0, slowT: 0, revUsed: false, recoil: 0, rot: 0, bob: 0, bobA: 0, tilt: 0, landB: 0, swx: 0, swy: 0, zoom: 0, stormT: 4, regenT: 0, fall: 0, spin: 0, jb: 0, coy: 0, god: false, bl: 0 }); recalc(); P.hp = P.st.maxhp; P.drones = []; P.prot = 0; P.down = false; P.rv = 0; P.id = Net.me;
 }
 function recalc() {
   const u = id => P.ups[id] || 0, s = P.st, h0 = s.maxhp;

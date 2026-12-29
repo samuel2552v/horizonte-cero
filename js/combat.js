@@ -10,7 +10,7 @@ function near(x, y, z, r, not) { let b = null, bd = r; for (const e of E) { if (
 const aimAt = e => e.aim ? e.aim() : [e.x, e.y + e.h * .5, e.z];
 
 function hurt(e, d, o = {}) {
-  if (e.dead || e.born > 0 || S.mode === 'dead') return 0;
+  if (e.dead || e.born > 0 || S.mode === 'dead') return 0; if (e.riv !== undefined) return Duelo.pega(e, d, o);
   const gun = o.src === 'gun', st = P.st, x = o.x ?? e.x, y = o.y ?? e.y + e.h / 2, z = o.z ?? e.z;
   if (e.guard && o.dx !== undefined && e.guard(o)) { Snd.play('clank', e, .7, .05); FX.burst(x, y, z, 5, COL.yel, 7, .04, .25, 8, 3); if (gun) { S.hit = .12; S.hitK = 3; } FX.num(x, y, z, 'BLOQUEO', 'blk'); return 0; }
   d *= P.mul; if (o.part) d *= o.part; if (e.link > 0) d *= .35; if (e.armor) d *= e.armor;
@@ -32,7 +32,7 @@ function hurt(e, d, o = {}) {
   if (Net.guest) { Net.hit(e, d, o); e.hp = Math.max(1, e.hp); return d; }
   if (e.hp <= 0) die(e, o); return d;
 }
-const knock = (e, x, z) => { if (Net.guest) return Net.kn(e, x, z); e.kx = (e.kx || 0) + x; e.kz = (e.kz || 0) + z; };
+const knock = (e, x, z) => { if (e.riv !== undefined) return Duelo.empuja(e, x, z); if (Net.guest) return Net.kn(e, x, z); e.kx = (e.kx || 0) + x; e.kz = (e.kz || 0) + z; };
 function chain(e, d, n, skip) {
   const seen = skip || new Set([e]); let a = aimAt(e); Snd.play('zap', e, .5, .06);
   for (let i = 0; i < n; i++) { const t = near(a[0], a[1], a[2], 9, seen); if (!t) break; seen.add(t); const b = aimAt(t); FX.bolt(a, b, COL.ice, .07, .16, .6); hurt(t, d, { src: 'chain' }); a = b; } FX.light(...a, 8, COL.ice, 6, .14);
@@ -97,12 +97,12 @@ function lob(x, y, z, tx, tz, T, dmg, r, col = COL.amb) { const g = 18, ty = Wor
 function updShots(dtP, dtW) {
   for (let i = Shots.length - 1; i >= 0; i--) {
     const s = Shots[i]; if (!s) continue; /* un jefe al morir vacía la lista */ const dt = s.team ? dtW : dtP; s.t += dt; s.life -= dt; let dead = s.life <= 0, boom = dead && s.splash;
-    if (s.home && s.t > .12) { const h = s.team ? Net.who(s.tp) : 0, T = s.team ? { c: [h.x, h.y + 1.1, h.z] } : (s.tg && alive(s.tg) ? { c: aimAt(s.tg) } : (s.tg = near(s.x, s.y, s.z, 40)) ? { c: aimAt(s.tg) } : null); if (T) { const sp = hypot3(s.vx, s.vy, s.vz), dx = T.c[0] - s.x, dy = T.c[1] - s.y, dz = T.c[2] - s.z, l = hypot3(dx, dy, dz) || 1, k = 1 - Math.exp(-s.home * dt); s.vx = lerp(s.vx, dx / l * sp, k); s.vy = lerp(s.vy, dy / l * sp, k); s.vz = lerp(s.vz, dz / l * sp, k); const n = sp / (hypot3(s.vx, s.vy, s.vz) || 1); s.vx *= n; s.vy *= n; s.vz *= n; } }
+    if (s.home && s.t > .12) { const h = s.team ? Net.who(s.tp) : 0, T = s.team ? { c: [h.x, h.y + 1.1, h.z] } : (s.tg && alive(s.tg) ? { c: aimAt(s.tg) } : (s.tg = s.vis && S.mis === 'duelo' ? Duelo.persigue(s) : near(s.x, s.y, s.z, 40)) ? { c: aimAt(s.tg) } : null); if (T) { const sp = hypot3(s.vx, s.vy, s.vz), dx = T.c[0] - s.x, dy = T.c[1] - s.y, dz = T.c[2] - s.z, l = hypot3(dx, dy, dz) || 1, k = 1 - Math.exp(-s.home * dt); s.vx = lerp(s.vx, dx / l * sp, k); s.vy = lerp(s.vy, dy / l * sp, k); s.vz = lerp(s.vz, dz / l * sp, k); const n = sp / (hypot3(s.vx, s.vy, s.vz) || 1); s.vx *= n; s.vy *= n; s.vz *= n; } }
     s.vy -= s.grav * dt; const mv = hypot3(s.vx, s.vy, s.vz) * dt, st = Math.max(1, Math.ceil(mv / .5));
     for (let k = 0; k < st && !dead; k++) {
       const h = dt / st; s.x += s.vx * h; s.y += s.vy * h; s.z += s.vz * h;
       if (!s.ghost && World.inside(s.x, s.y, s.z, s.lob ? .05 : s.r * .4)) { if (s.bounce > 0) { s.bounce--; s.x -= s.vx * h; s.y -= s.vy * h; s.z -= s.vz * h; const w = World.ray(s.x, s.y, s.z, ...(l => [s.vx / l, s.vy / l, s.vz / l])(hypot3(s.vx, s.vy, s.vz) || 1), 2); const n = w.n || [0, 1, 0], v = s.vx * n[0] + s.vy * n[1] + s.vz * n[2]; s.vx = (s.vx - 2 * v * n[0]) * .6; s.vy = (s.vy - 2 * v * n[1]) * .6; s.vz = (s.vz - 2 * v * n[2]) * .6; } else { dead = true; boom = true; } }
-      if (s.team === 0) { if (!s.orb) for (const e of E) { if (!alive(e)) continue; for (const q of e.hs) if (hypot3(q[0] - s.x, q[1] - s.y, q[2] - s.z) < q[3] + s.r) { dead = boom = true; const l = hypot3(s.vx, s.vy, s.vz) || 1; s.direct = e; if (!s.vis) hurt(e, s.dmg, { x: s.x, y: s.y, z: s.z, dx: s.vx / l, dy: s.vy / l, dz: s.vz / l, src: 'gun', weak: q[4], part: q[5] }); break; } if (dead) break; } }
+      if (s.team === 0) { if (!s.orb) for (const e of E) { if (!alive(e) || s.vis && e.riv !== undefined && e.riv === s.de) continue; for (const q of e.hs) if (hypot3(q[0] - s.x, q[1] - s.y, q[2] - s.z) < q[3] + s.r) { dead = boom = true; const l = hypot3(s.vx, s.vy, s.vz) || 1; s.direct = e; if (!s.vis) hurt(e, s.dmg, { x: s.x, y: s.y, z: s.z, dx: s.vx / l, dy: s.vy / l, dz: s.vz / l, src: 'gun', weak: q[4], part: q[5] }); break; } if (dead) break; } }
       else if (!s.lob && Mision.choca(s)) { dead = true; if (!s.splash) Mision.golpe(s.dmg); else boom = true; }
       else if (!s.lob) { const cy = clamp(s.y, P.y + .3, P.y + 1.55); if (hypot3(s.x - P.x, s.y - cy, s.z - P.z) < s.r * .75 + .34) { if (P.inv <= 0 || P.dashT <= 0) dead = boom = true; if (!s.splash) hurtP(s.dmg, s.x - s.vx, s.z - s.vz); } }
       if (Math.hypot(s.x, s.z) > 60 || s.y < -20 || s.y > 70) dead = true;

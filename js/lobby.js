@@ -2,16 +2,18 @@
 /* Lobby: plataforma tranquila donde se junta la sala antes de jugar. Sirve también para quien juega solo.
    El anfitrión lleva la cuenta regresiva y se la avisa a los demás; todo lo demás (muñecos, colores, trofeos) es de cada quien. */
 const PORTALES = [
-  { id: 'clasico', n: 'HORIZONTE CERO', d: 'Quince oleadas y tres jefes', p: 'Recompensa: logros y colores de armas', x: -14, z: -15, c: [1, .36, .05], abierto: true },
-  { id: 'fundicion', n: 'LA FUNDICIÓN', d: 'Válvulas, núcleo y un jefe: El Fundidor', p: 'Misión corta, de 6 a 8 minutos', x: 1, z: -20, c: [1, .16, .03], abierto: true, mis: 'fundicion' },
-  { id: 'asalto', n: 'EL ASALTO', d: 'Roba tres núcleos y escapa de El Guardián', p: 'Misión corta, de 5 a 8 minutos', x: 16, z: -15, c: [.12, 1, .6], abierto: true, mis: 'asalto' }
+  { id: 'clasico', n: 'HORIZONTE CERO', d: 'Quince oleadas y tres jefes', p: 'Recompensa: logros y colores de armas', x: -19.5, z: -13.5, c: [1, .36, .05], abierto: true },
+  { id: 'fundicion', n: 'LA FUNDICIÓN', d: 'Válvulas, núcleo y un jefe: El Fundidor', p: 'Misión corta, de 6 a 8 minutos', x: -6.6, z: -20.5, c: [1, .16, .03], abierto: true, mis: 'fundicion' },
+  { id: 'asalto', n: 'EL ASALTO', d: 'Roba tres núcleos y escapa de El Guardián', p: 'Misión corta, de 5 a 8 minutos', x: 7.6, z: -20.5, c: [.12, 1, .6], abierto: true, mis: 'asalto' },
+  { id: 'duelo', n: 'TODOS CONTRA TODOS', d: 'Pelea contra tus amigos, gana quien llegue a 10', p: 'De 2 a 4 jugadores, 5 minutos', x: 20, z: -14.5, c: [.6, .1, 1], abierto: true, mis: 'duelo', min: 2 }
 ];
 FOES.muneco = { n: 'Muñeco', hp: 1e6, r: .6, h: 2.1, spd: 0, sc: 0, cost: 99, w: 999, wt: 0, dmg: 0, c: [.3, .3, .34], eye: COL.amb };
 const Lobby = (() => {
   const L = { on: false, vino: false, acc: null, st: { c: 0, din: 0, tot: 1, dif: 0, p: 0 } }, RADIO = 3.1, TEMA = { sun: [1.15, 1.05, 1.5], ambU: [.13, .16, .27], ambD: [.06, .05, .08], acc: [.35, .62, 1], acc2: [1, .55, .15], fog: [.018, .018, .034], disk: [1, .62, .28], neb: [.2, .18, .44] };
-  const MESA = { x: -7, z: 5 }, COLOR = { x: 9, z: 5 }, MURO = 26.35, DIF = [COL.grn, COL.amb, COL.red];
+  const MESA = { x: -11.5, z: 2 }, COLOR = { x: 13.5, z: 2 }, MURO = 26.35, DIF = [COL.grn, COL.amb, COL.red];
   let seg = null, destino = 0, fuerza = false, clave = '', rep = 0, mira = null;
   L.tema = TEMA;
+  const faltan = p => !!p && !!p.min && 1 + Net.peers.size < p.min; /* portales que piden más de un jugador */
   const en = q => PORTALES.find(p => p.abierto && Math.hypot(q.x - p.x, q.z - p.z) < RADIO && q.y < 4);
 
   L.entra = () => {
@@ -20,17 +22,17 @@ const Lobby = (() => {
     resetPlayer(); World.load('lobby', true); P.own = P.own.map(() => true); P.god = true; P.x = [1, -3, 5, -7][Net.me]; P.z = 12; P.y = 9; P.ground = false; P.yaw = 0;
     Object.assign(R.post, { hurt: 0, low: 0, chroma: 0, over: 0, flash: .5, fade: 0 }); if (Net.on) Net.lobby();
     [[-24, -6], [-24, 0], [-24, 6]].forEach(([x, z], i) => E.push({ k: 'muneco', mun: 1, i, x, z, x0: x, z0: z, y: i === 2 ? 2.2 : 0, vx: 0, vy: 0, vz: 0, yaw: -Math.PI / 2, hp: 1e6, hpm: 1e6, r: .6, h: 2.1, born: 0, app: 1, t: 0, st: '', at: 0, hs: [], flash: 0, stun: 0, burn: 0, chill: 0, link: 0, dps: 0, sum: 0, tm: 0, ver: 0 }));
-    S.mis = ''; S.mode = 'play'; document.body.classList.add('lob'); UI.show(null); Input.lock();
+    S.mis = ''; S.mode = 'play'; document.body.classList.remove('duelo'); document.body.classList.add('lob'); UI.show(null); Input.lock();
     if (Net.on) UI.msg('SALA ' + Net.code, Net.host ? 'Pásales este código a tus amigos' : 'Entren todos al mismo portal para empezar', 'arm', 4); else UI.msg('LOBBY', 'Entra a un portal para empezar', '', 3);
   };
   L.sale = () => { L.on = false; L.acc = null; document.body.classList.remove('lob'); };
 
   /* ---------- cuenta regresiva: la lleva el anfitrión o quien juega solo ---------- */
-  L.pon = (c, din, tot, dif, p) => { const a = L.st.c; L.st = { c, din, tot, dif, p }; if (!L.on) return; if (c && c !== a) { UI.msg(String(c), PORTALES[p].n + ', ' + DIFF[dif].n.toLowerCase(), 'arm', 1.2); Snd.play('beep'); } else if (!c && a) UI.msg('CUENTA DETENIDA', Net.on ? 'Falta gente en el portal' : 'Te saliste del portal', '', 1.6); };
+  L.pon = (c, din, tot, dif, p) => { const a = L.st.c; L.st = { c, din, tot, dif, p }; if (!L.on) return; if (c && c !== a) { UI.msg(String(c), PORTALES[p].n + (PORTALES[p].min ? '' : ', ' + DIFF[dif].n.toLowerCase()), 'arm', 1.2); Snd.play('beep'); } else if (!c && a) UI.msg('CUENTA DETENIDA', Net.on ? 'Falta gente en el portal' : 'Te saliste del portal', '', 1.6); };
   function cuenta(dt) {
     /* vale el portal con más gente; si hay empate, el del anfitrión */
     const L2 = [...Net.peers.values()], yo = en(P), cu = PORTALES.map(p => L2.filter(q => q.lob && q.seen && en(q) === p).length + (yo === p ? 1 : 0)), tot = L2.length + 1; if (!yo) fuerza = false; const des = yo && (fuerza || cu[PORTALES.indexOf(yo)] === Math.max(...cu)) ? PORTALES.indexOf(yo) : cu.indexOf(Math.max(...cu)), din = cu[des]; if (des !== destino) { destino = des; seg = null; }
-    const va = fuerza || din === tot && !(Net.on && tot < 2); seg = va ? (seg ?? 3) - dt : null;
+    const va = !faltan(PORTALES[des]) && (fuerza || din === tot && !(Net.on && tot < 2)); seg = va ? (seg ?? 3) - dt : null;
     if (va && seg <= 0) { fuerza = false; seg = null; const m = PORTALES[des].mis || ''; return Net.on ? Net.empezar(m) : startGame('', CFG.diff, m); }
     const c = va ? Math.ceil(seg) : 0, k = [c, din, tot, CFG.diff, des].join(); rep -= dt; if (k !== clave || rep <= 0) { if (k !== clave) L.pon(c, din, tot, CFG.diff, des); clave = k; rep = 1.5; if (Net.host) Net.ev(['lb', c, din, tot, CFG.diff, des]); }
   }
@@ -40,7 +42,8 @@ const Lobby = (() => {
   function acciones() {
     L.acc = null; if (cerca(COLOR, 2.6)) L.acc = { t: 'Cambiar el color de tus armas', f: () => UI.color() };
     else if (cerca(MESA, 2.6)) { if (!Net.guest) L.acc = { t: 'Cambiar la dificultad', f: () => { UI.dif((CFG.diff + 1) % 3); Snd.play('ok'); } }; }
-    else if (!Net.guest && Net.on && en(P) && !L.st.c) L.acc = { t: L.st.tot < 2 ? 'Empezar solo, sin récord' : 'Empezar sin esperar a los demás', f: () => { fuerza = true; } };
+    else if (!Net.on && faltan(en(P))) L.acc = { t: 'Crear una sala para invitar amigos', f: () => { toMenu(); $('#bCoop').click(); } };
+    else if (!Net.guest && Net.on && en(P) && !faltan(en(P)) && !L.st.c) L.acc = { t: L.st.tot < 2 ? 'Empezar solo, sin récord' : 'Empezar sin esperar a los demás', f: () => { fuerza = true; } };
     if (L.acc && Input.hit.KeyF && !S.ovl) { Input.hit.KeyF = false; L.acc.f(); }
   }
   function munecos(dt) {
@@ -88,7 +91,9 @@ const Lobby = (() => {
   L.letras = (c, W, H) => {
     const chico = H < 480 ? .72 : 1; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#000c'; c.lineJoin = 'round';
     const pon = (x, y, z, filas, lejos = 60, base = 520) => { const p = R.project(x, y, z), d = Math.hypot(x - P.x, z - P.z); if (!p || p.w < .6 || d > lejos || p.x < -200 || p.x > W + 200) return; let s = clamp(base / p.w, 15, 32) * chico, Y = p.y; c.globalAlpha = clamp((lejos - d) / 5, 0, 1); for (const [t, col, k] of filas) { if (!t) continue; c.font = `600 ${Math.max(11, s * k)}px Bahnschrift,"Segoe UI",sans-serif`; c.strokeText(t, p.x, Y); c.fillStyle = col; c.fillText(t, p.x, Y); Y += s * 1.05 * Math.max(.72, k); } c.globalAlpha = 1; };
-    if (!UI.hablando()) for (const p of PORTALES) pon(p.x, 7.6, p.z, [[p.n, p.abierto ? '#ffa63d' : '#a9a7ad', 1], [p.d, '#f4efe6', .66], [p.p, '#c9c4ba', .58]]);
+    /* en pantallas chicas solo el portal que se mira muestra su descripción, para que no se monten */
+    const mirado = chico < 1 ? PORTALES.map(p => [p, Math.abs(angDiff(P.yaw, yawTo(p.x - P.x, p.z - P.z)))]).sort((a, b) => a[1] - b[1])[0][0] : null;
+    if (!UI.hablando()) for (const p of PORTALES) { const t = [p.n, p.abierto ? '#ffa63d' : '#a9a7ad', 1], todo = !mirado || mirado === p; pon(p.x, mirado && !todo ? 6.5 : 7.6, p.z, todo ? [t, [p.d, '#f4efe6', .66], [p.p, '#c9c4ba', .58]] : [t]); }
     if (!Net.guest || (Net.peers.get(0) || {}).lob) pon(MESA.x, 2.75, MESA.z, [['Dificultad', '#c9c4ba', .7], [DIFF[L.st.dif].n, ['#54f08a', '#ffa63d', '#ff6a5d'][L.st.dif], .95]], 26, 300); pon(COLOR.x, 2.75, COLOR.z, [['Color de armas', '#f4efe6', .8]], 24, 300);
     for (const e of E) if (e.ver > 0 && e.dps > 0) pon(e.x, e.y + 2.75, e.z, [[fmt(e.dps) + ' de daño por segundo', '#5cc8ff', .75]], 40, 300);
     jugadores().forEach((q, k) => { if (!q) return; let n = 0; for (let i = 0; i < LOGROS.length; i++) n += q.log >> i & 1; pon(MURO - .3, 4.7, (k - 1.5) * 4.7, [[Logros.nombre(q.n, q.prem), CSSJ[q.id], .9]], 30, 330); pon(MURO - .3, .9, (k - 1.5) * 4.7, [[`${n} de ${LOGROS.length}`, '#c9c4ba', .7]], 20, 330); });
@@ -96,7 +101,7 @@ const Lobby = (() => {
     if (MURO - P.x < 12 && Math.abs(P.z) < 13) { const d = look(), o = [P.x, eyeY(), P.z]; let b = null, bs = .992; jugadores().forEach((q, k) => { if (q) for (let i = 0; i < LOGROS.length; i++) { const j = joya(k, i), x = j[0] - o[0], y = j[1] - o[1], z = j[2] - o[2], l = hypot3(x, y, z), v = (x * d[0] + y * d[1] + z * d[2]) / l; if (v > bs) { bs = v; b = LOGROS[i]; } } }); if (b) { c.font = `600 ${19 * chico}px Bahnschrift,"Segoe UI",sans-serif`; c.strokeText(b.n, W / 2, H * .5 + 48); c.fillStyle = '#ffa63d'; c.fillText(b.n, W / 2, H * .5 + 48); c.font = `${15 * chico}px Bahnschrift,"Segoe UI",sans-serif`; c.strokeText(b.d, W / 2, H * .5 + 70); c.fillStyle = '#f4efe6'; c.fillText(b.d, W / 2, H * .5 + 70); } }
   };
   L.titulo = () => L.st.c ? 'EMPIEZA EN ' + L.st.c : 'LOBBY';
-  L.sub = () => { const h = Net.peers.get(0); return Net.guest && h && !h.lob ? 'El anfitrión todavía no llega' : !Net.on ? 'Entra a un portal para empezar' : L.st.tot < 2 ? 'Esperando a tus amigos' : `${L.st.din} de ${L.st.tot} en el portal`; };
+  L.sub = () => { const h = Net.peers.get(0); return Net.guest && h && !h.lob ? 'El anfitrión todavía no llega' : faltan(en(P)) ? 'Aquí necesitas al menos un rival' : !Net.on ? 'Entra a un portal para empezar' : L.st.tot < 2 ? 'Esperando a tus amigos' : `${L.st.din} de ${L.st.tot} en el portal`; };
   L.lista = () => Net.on ? `<small>Sala</small><b class="cod">${Net.code}</b>${[0, 1, 2, 3].filter(i => Net.names[i] !== undefined).map(i => { const q = Net.peers.get(i); return `<div style="--c:${CSSJ[i]}"><b>${esc(Net.names[i])}</b>${i === Net.me ? ' (tú)' : q && !q.lob ? ' viene en camino' : ''}</div>`; }).join('')}` : '';
   return L;
 })();
